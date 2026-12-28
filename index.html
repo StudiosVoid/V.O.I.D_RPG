@@ -461,7 +461,7 @@ const TR={Combatente:3,Especialista:6,Ocultista:4};
 const AD={FOR:'dano corpo a corpo e carga',AGI:'defesa e iniciativa',INT:'perícias treinadas extras',PRE:'PE por nível e Vontade',VIG:'PV por nível e Fortitude'};
 const POW={Combatente:[['Golpe Pesado',2,'Um ataque corpo a corpo causa +1d8 de dano.'],['Postura Defensiva',1,'+3 na defesa até o início do seu próximo turno.'],['Segundo Fôlego',3,'Recupera 1d8 + VIG PV. Uma vez por cena.','h']],Especialista:[['Perito',1,'+1d6 em um teste de perícia treinada.'],['Apoio Tático',2,'Um aliado em alcance curto recebe +2 em ataque e defesa até o fim do próximo turno dele.'],['Improviso',3,'Usa uma perícia destreinada como treinada até o fim da cena.']],Ocultista:[['Foco Ritual',2,'O próximo ritual custa 1 PE a menos (mínimo 1). Aplique ao conjurar.'],['Mente Fechada',1,'+5 em Vontade contra um efeito mental.'],['Canalizar',0,'Perde 1d4 SAN e recupera 2 PE.','c']]};
 const kc=()=>CL[S.c.classe]||CL.Combatente,lv=()=>Math.min(20,Math.max(1,Math.ceil((S.c.nex??5)/5)));
-const sp=()=>S.items.reduce((a,i)=>a+(+i.esp||0),0),dfn=()=>10+S.c.at.AGI+(S.items.some(i=>i.eq&&i.cat==='Proteção')?2:0);
+const sp=()=>S.items.reduce((a,i)=>a+(+i.esp||0),0),dfn=()=>{const P=S.items.filter(i=>i.eq&&i.cat==='Proteção'),A=P.filter(i=>!i.sh);return 10+S.c.at.AGI+(A.length?Math.max(...A.map(i=>i.def??2)):0)+(P.some(i=>i.sh)?2:0)};
 function prog(){const k=kc(),l=lv(),a=S.c.at;return{pv:k.pv[0]+a.VIG+(l-1)*(k.pv[1]+a.VIG),pe:k.pe[0]+a.PRE+(l-1)*(k.pe[1]+a.PRE),san:k.san[0]+(l-1)*k.san[1]}}
 function applyP(){ask('Recalcular PV, PE e SAN máximos pela classe, atributos e NEX? Os valores atuais nunca passam do novo máximo.',()=>{const p=prog();['pv','pe','san'].forEach(k=>{S.c[k][1]=p[k];S.c[k][0]=Math.min(S.c[k][0],p[k])});save();crit();toast('Progressão aplicada.');render()},'Aplicar')}
 function usePow(j){const p=(POW[S.c.classe]||POW.Combatente)[j];if(S.c.pe[0]<p[1])return toast('PE insuficiente.');S.c.pe[0]-=p[1];let o='';if(p[3]==='h'){const t=roll(1,8)[0]+S.c.at.VIG;S.c.pv[0]=Math.min(S.c.pv[1],S.c.pv[0]+t);o=`: +${t} PV`}if(p[3]==='c'){const d=roll(1,4)[0];S.c.san[0]=Math.max(0,S.c.san[0]-d);S.c.pe[0]=Math.min(S.c.pe[1],S.c.pe[0]+2);o=`: −${d} SAN, +2 PE`}addLog(`Usou ${p[0]}${o}.`);save();crit();toast(p[0]+o);render()}
@@ -1231,7 +1231,7 @@ const rp=rpPers;rpPers=function(){const h=rp();return XS.env==='v12'?h.replace(/
 function sheet12(f){const d=f.d,T=d.tab||'Painel',TB=['Painel','Perfil','Atributos','Perícias','Estado','Inventário','Rituais','Notas','Histórico'],iss=R12.validar(d),ta=(l,p,v)=>`<label style="margin-top:8px">${l}</label><textarea onchange="xset('${p}',this.value)">${esc(v||'')}</textarea>`,P=(n,a)=>d.pk[n]||(d.pk[n]={g:0,a});
 const sk=[...SK12,...d.sk.map(n=>[n,'INT'])];let b='';
 if(T==='Painel')b=painel12(d);
-if(T==='Perfil')b=`<div class="g">${xrow('Nome','nome',d.nome)}${xrow('Idade','idade',d.idade)}${xrow('Conceito','conceito',d.conceito)}${xrow('Aparência','apar',d.apar)}${xrow('Origem','origem',d.origem)}<div><label>Classe</label>${xsel(['',...CL12],d.cl,'',"xset('cl',this.value)")}</div>${xrow('NEX (%)','nv',d.nv,'number')}${xrow('Patente','patente',d.patente)}</div><p class="lk">Patente e progressão por patente: ${pend}</p>${ta('História','his',d.his)}${ta('Habilidades de classe e trilha','hab',d.hab)}${ta('Poderes paranormais','pod',d.pod)}`;
+if(T==='Perfil')b=`<div class="g">${xrow('Nome','nome',d.nome)}${xrow('Idade','idade',d.idade)}${xrow('Conceito','conceito',d.conceito)}${xrow('Aparência','apar',d.apar)}${xrow('Origem','origem',d.origem)}<div><label>Classe</label>${xsel(['',...CL12],d.cl,'',"xset('cl',this.value)")}</div>${xrow('NEX (%)','nv',d.nv,'number')}${xrow('Patente','patente',d.patente)}</div><div style="overflow-x:auto"><table style="width:100%;font-size:.8rem;text-align:center"><tr><th>PP</th><th>Patente</th><th>Crédito</th><th>I</th><th>II</th><th>III</th><th>IV</th></tr><tr><td>0</td><td>Recruta</td><td>Baixo</td><td>2</td><td>—</td><td>—</td><td>—</td></tr><tr><td>20</td><td>Operador</td><td>Médio</td><td>3</td><td>1</td><td>—</td><td>—</td></tr><tr><td>50</td><td>Agente especial</td><td>Médio</td><td>3</td><td>2</td><td>1</td><td>—</td></tr><tr><td>100</td><td>Oficial de operações</td><td>Alto</td><td>3</td><td>3</td><td>2</td><td>1</td></tr><tr><td>200</td><td>Agente de elite</td><td>Ilimitado</td><td>3</td><td>3</td><td>3</td><td>2</td></tr></table></div>${ta('História','his',d.his)}${ta('Habilidades de classe e trilha','hab',d.hab)}${ta('Poderes paranormais','pod',d.pod)}`;
 if(T==='Atributos')b=`<div class="g">${A12.map(a=>`<div><label>${AN12[a]}</label><input type="number" min="0" max="5" value="${d.at[a]}" onchange="xset('at.${a}',this.value)"><small>${d.at[a]>0?d.at[a]+'d20 (maior)':'2d20 (menor)'}</small></div>`).join('')}</div><p>Aumentos de atributo liberados por NEX (+1 cada, máx. 5): <b>${R12.aumAtr.filter(n=>n<=d.nv).length}</b> · Graus de Treinamento liberados: <b>${R12.treino.filter(n=>n<=d.nv).length}</b></p><p class="lk">Pontos iniciais de atributo na criação: ${pend}</p>`;
 if(T==='Perícias')b=`<div class="card"><h3>Teste</h3><div class="g"><div><label>Dados extras (±)</label><input id="r_x" type="number" value="0"></div><div><label>Bônus/penalidade</label><input id="r_b" type="number" value="0"></div><div><label>DT (opcional)</label><input id="r_d" type="number"></div><div><label>Oponente: atributo</label><input id="r_oa" type="number" value="1"></div><div><label>Oponente: grau (0–3)</label><input id="r_og" type="number" value="0"></div></div><p class="lk">Ajuda entre personagens e vantagem/desvantagem: use dados extras ou bônus manualmente (regra ${pend}).</p><div id="r12"></div></div>`+sk.map(([n,a])=>{const p=P(n,a);return`<div class="item"><div style="flex:1"><b>${n}</b> <small>${R12.bonus(p.g)?'+'+R12.bonus(p.g):''}</small><div style="display:flex;gap:4px">${xsel(A12,p.a,'',`xset('pk.${n}.a',this.value)`)}<select onchange="xset('pk.${n}.g',this.value)">${GR.map((g,i)=>`<option value="${i}" ${p.g===i?'selected':''} ${d.nv<R12.nexMinGrau[i]?'disabled':''}>${g}</option>`).join('')}</select></div></div><button class="chip" onclick="rollSk('${n}')">Rolar</button><button class="chip" onclick="rollSk('${n}',1)">Oposto</button></div>`}).join('')+`<div style="display:flex;gap:6px;margin-top:8px"><input id="nsk" placeholder="Nova perícia (cadastro próprio)"><button class="b o" onclick="$('#nsk').value.trim()&&(cur().d.sk.push($('#nsk').value.trim()),xsave(),render())">+</button></div><p class="lk">Perícias além destas 12 e seus atributos-base: ${pend} (padrões editáveis).</p>`;
 if(T==='Estado')b=`<div class="g">${[['PV','pv'],['PE','pe'],['SAN','san']].map(([l,k])=>`<div><label>${l} atual / máx.</label><div style="display:flex;gap:4px"><input type="number" value="${d[k+'A']}" onchange="xset('${k}A',this.value)"><input type="number" value="${d[k+'M']}" onchange="xset('${k}M',this.value)"></div></div>`).join('')}${xrow('Defesa','def',d.def)}</div><p class="lk">Máximos, Defesa e resistências são manuais: fórmulas por classe ${pend}.</p>${ta('Resistências','res',d.res)}<div class="chips">${CLO.map(x=>`<button class="chip ${d.cond.includes(x)?'on':''}" onclick="cc12('${x}')">${x}</button>`).join('')}</div>`;
@@ -1779,6 +1779,182 @@ if(XS.bib.rit79v!==2){
 else{const has=new Set(XS.cont.filter(rIs).map(c=>c.id));RIT79.forEach(o=>{if(!has.has(o.id)&&!XS.cont.some(c=>rIs(c)&&c.nome===o.nome))XS.cont.push(mk(o))})}
 /* nomes do PDF passam a ser a fonte para importação e conferência */
 IMP3.rit=RIT79.map(o=>({nome:o.nome,elem:o.elem,circ:o.circ,exec:AC,alc:AC,alvo:AC,dur:AC,res:AC,custo:o.base,req:o.req,funcao:'',efeito:o.dano,aprim_txt:'',ap:[],verif:'',conf:'PARCIAL',velho:o.orig}));
+/* Equipamentos do livro básico (resumos) */
+(function(){
+const o=F12.Equipamento[0][3];['Armas','Munições','Modificações'].forEach(v=>{if(!o.includes(v))o.push(v)});
+/* arma: nome|categoria|dano|crítico|alcance|tipo|espaço|nota */
+const W={'Simples, corpo a corpo leve':`Coronhada|-|1d4/1d6|x2|-|I|0|1d4 com arma de fogo leve ou de uma mão; 1d6 com duas mãos
+Faca|0|1d4|19|Curto|C|1|Ágil; arremessável. Faca pequena de cozinha: 1d3
+Martelo|0|1d6|x2|-|I|1
+Punhal|0|1d4|x3|-|P|1|Ágil`,
+'Simples, corpo a corpo uma mão':`Bastão|0|1d6/1d8|x2|-|I|1|1d8 com duas mãos
+Machete|0|1d6|19|-|C|1
+Lança|0|1d6|x2|Curto|P|1|Arremessável`,
+'Simples, duas mãos':`Cajado|0|1d6/1d6|x2|-|I|2|Ágil; vale como arma de uma mão + leve em Combater com Duas Armas
+Arco|0|1d6|x3|Médio|P|2|Usa flechas
+Besta|0|1d8|19|Médio|P|2|Flechas; movimento para recarregar
+Fuzil de caça|I|2d8|19/x3|Médio|B|2|Balas longas`,
+'Simples, fogo leve':`Pistola|I|1d12|18|Curto|B|1|Balas curtas
+Revólver|I|2d6|19/x3|Curto|B|1|Balas curtas`,
+'Tática, corpo a corpo leve':`Machadinha|0|1d6|x3|Curto|C|1|Arremessável
+Nunchaku|0|1d8|x2|-|I|1|Ágil`,
+'Tática, corpo a corpo uma mão':`Corrente|0|1d8|x2|-|I|1|+2 para desarmar e derrubar
+Espada|I|1d8/1d10|19|-|C|1|1d10 com duas mãos
+Florete|I|1d6|18|-|C|1|Ágil
+Machado|I|1d8|x3|-|C|1
+Maça|I|2d4|x2|-|I|1`,
+'Tática, duas mãos':`Acha|I|1d12|x3|-|C|2
+Gadanho|I|2d4|x4|-|C|2
+Katana|I|1d10|19|-|C|2|Ágil; veterano em Luta usa com uma mão
+Marreta|I|3d4|x2|-|I|2|Vale para outras ferramentas de obra
+Montante|I|2d6|19|-|C|2
+Motoserra|I|3d6|x2|-|C|2|Cada 6 no dano rola mais um dado; -1d20 no ataque; movimento para ligar
+Arco composto|I|1d10|x3|Médio|P|2|Flechas; soma For no dano
+Balestra|I|1d12|19|Médio|P|2|Flechas; movimento para recarregar
+Espingarda|I|4d6|x3|Curto|B|2|Cartuchos; metade do dano em alcance médio ou maior
+Fuzil de assalto|II|2d10|19/x3|Médio|B|2|Balas longas; automática
+Fuzil de precisão|III|2d10|19/x3|Longo|B|2|Balas longas; veterano em Pontaria mirando: +5 na margem de ameaça`,
+'Tática, fogo uma mão':`Submetralhadora|I|2d6|19/x3|Curto|B|1|Balas curtas; automática`,
+'Pesada, duas mãos':`Bazuca|III|10d8|x2|Médio|I|2|Raio 3m (Reflexos DT Agi: metade, exceto alvo direto); movimento para recarregar
+Lança-chamas|III|6d6|x2|Curto|Fogo|2|Linha de 1,5m; um ataque contra todos; deixa em chamas
+Metralhadora|II|2d12|19/x3|Médio|B|2|Automática; For 4 ou movimento para apoiar, senão -5`};
+/* demais: nome|categoria|espaço|efeito */
+const G={'Munições':`Balas curtas|0|1|Dura 2 cenas
+Balas longas|I|1|Dura 1 cena
+Cartuchos|I|1|Dura 1 cena
+Combustível|I|1|Dura 1 cena
+Flechas|0|1|Dura a missão
+Foguete|I|1|1 disparo`,
+'Proteções':`Proteção leve|I|2|Defesa +5
+Proteção pesada|II|5|Defesa +10; resistência 2 a balístico, corte, impacto e perfuração; -5 em perícias com penalidade de carga
+Escudo|I|2|Defesa +2, acumula; usa uma mão; conta como proteção pesada para proficiência`,
+'Modificações':`Certeira|+I|0|Corpo a corpo e disparo: +2 no ataque
+Cruel|+I|0|Corpo a corpo e disparo: +2 no dano
+Discreta (arma)|+I|0|+5 para ocultar e -1 espaço
+Perigosa|+I|0|+2 na margem de ameaça
+Tática|+I|0|Saca como ação livre
+Alongada|+I|0|Fogo: +2 no ataque
+Calibre Grosso|+I|0|Fogo: +1 dado de dano; exige munição própria
+Compensador|+I|0|Automáticas: sem penalidade de rajada
+Ferrolho Automático|+I|0|Arma se torna automática
+Mira Laser|+I|0|+2 na margem de ameaça
+Mira Telescópica|+I|0|Alcance +1 categoria; Ataque Furtivo em qualquer alcance
+Silenciador|+I|0|Reduz em 10 a penalidade de Furtividade após atirar
+Visão de Calor|+I|0|Ignora camuflagem
+Dum Dum|+I|0|Balas curtas ou longas: +1 no multiplicador de crítico
+Explosiva|+I|0|Balas curtas ou longas: +2d6 de dano
+Antibombas|+I|0|Proteção pesada: +5 contra efeitos de área
+Blindada|+I|0|Proteção pesada: resistência a dano 5; +1 espaço
+Discreta (proteção)|+I|0|Proteção leve: +5 para ocultar; -1 espaço
+Reforçada|+I|0|+2 Defesa; +1 espaço; não combina com Discreta
+Aprimorado|+I|0|Acessório: bônus de perícia vira +5
+Discreto|+I|0|Acessório: +5 para ocultar; -1 espaço
+Função Adicional|+I|0|Acessório: +2 em outra perícia
+Instrumental|+I|0|Acessório funciona como kit de perícia`,
+'Acessórios':`Kit de perícia|0|1|Sem o kit exigido: -5
+Utensílio|I|1|+2 em uma perícia (não Luta/Pontaria); precisa empunhar
+Vestimenta|I|1|+2 em uma perícia (não Luta/Pontaria); máximo 2`,
+'Itens gerais':`Granada de atordoamento|0|1|Raio 6m: atordoado 1 rodada (Fortitude DT Agi: ofuscado e surdo)
+Granada de fragmentação|I|1|Raio 6m: 8d6 perfuração (Reflexos DT Agi: metade)
+Granada de fumaça|0|1|Raio 6m: cegos e camuflagem total, 2 rodadas
+Granada incendiária|I|1|Raio 6m: 6d6 fogo e em chamas (Reflexos DT Agi: metade, sem chamas)
+Mina antipessoal|I|1|Remota; cone 6m, 12d6 perfuração (Reflexos DT Int: metade); Tática DT 15 para instalar
+Algemas|0|1|Agarrar para prender; escapar: Acrobacia DT 30
+Arpéu|0|1|Pontaria DT 15 para prender; +5 Atletismo ao subir
+Bandoleira|I|1|1 vez por rodada saca ou guarda como ação livre
+Binóculos|0|1|+5 Percepção à distância
+Bloqueador de sinal|I|1|Bloqueia celulares em alcance médio
+Cicatrizante|I|1|Ação padrão: cura 2d8+2 PV
+Corda|0|1|10m; +5 Atletismo para descer
+Equipamento de sobrevivência|0|2|+5 Sobrevivência; permite sem treino
+Lanterna tática|I|1|Movimento: ofusca 1 rodada em alcance curto
+Máscara de gás|0|1|+10 Fortitude contra efeitos respiratórios
+Mochila militar|I|0|Capacidade de carga +2
+Óculos de visão térmica|I|1|Elimina penalidade de camuflagem
+Pé de cabra|0|1|+5 For para arrombar; arma como bastão
+Pistola de dardos|I|1|2 dardos: inconsciente (Fortitude DT Agi: desprevenido e lento)
+Pistola sinalizadora|0|1|2 cargas; 2d6 fogo, alcance curto
+Soqueira|0|1|+1 no dano desarmado; aceita modificações
+Spray de pimenta|I|1|Cego 1d4 rodadas (Fortitude DT Agi evita); 2 usos
+Taser|I|1|1d6 eletricidade e atordoado 1 rodada (Fortitude DT Agi evita); 2 usos
+Traje hazmat|I|2|+5 contra efeitos ambientais; resistência a químico 10`,
+'Paranormais':`Amarras de (elemento)|II|1|Armadilha 3x3m (2 PE; Reflexos DT Int ou imóvel) ou laçar (1 PE; Vontade DT Agi ou paralisado; 1 PE por rodada)
+Câmera de aura paranormal|II|1|1 PE: foto revela auras
+Componentes ritualísticos de (elemento)|0|1|Necessários para rituais do elemento (exceto Medo)
+Emissor de pulsos paranormais|II|1|1 PE: atrai o elemento e afasta o oposto (Vontade DT Pre evita)
+Escuta de ruídos paranormais|II|1|2 PE: grava 24h; +5 Ocultismo para identificar criatura
+Medidor de estabilidade da Membrana|?|0|Ocultismo treinado: avalia a Membrana. Categoria e espaço não informados na tabela
+Scanner de manifestação paranormal de (elemento)|II|1|1 PE por rodada: direção de manifestações em alcance longo`};
+const PT={'0':'Recruta',I:'Recruta',II:'Operador',III:'Agente especial'};
+const nk=(n,c)=>(n+'|'+c).toLowerCase();let i=0,n=0;
+const has=new Set(XS.cont.filter(c=>c.categoria==='Equipamento').map(c=>nk(c.nome,(c.x||{}).cat)));
+const add=(nome,cat,c,esp,efeito)=>{if(has.has(nk(nome,cat)))return;XS.cont.push({id:'eq-'+(i++)+'-'+Date.now(),sistema:'v12',edicao:'v1.2',categoria:'Equipamento',nome,descricao:'Categoria '+c,x:{cat,esp:String(esp),patente:PT[c]||'',efeito},ver:'PERSONALIZADO',conf:'CONFIRMADO',src:'custom',origem:'Ordem Paranormal RPG (resumo)'});n++};
+for(const[g,t]of Object.entries(W))t.split('\n').forEach(l=>{const[nm,c,d,cr,al,tp,es,nota='']=l.split('|');add(nm,'Armas',c,es,`${g}. Categoria ${c}. Dano ${d}, crítico ${cr}, alcance ${al}, tipo ${tp}. ${nota}`)});
+for(const[g,t]of Object.entries(G))t.split('\n').forEach(l=>{const[nm,c,es,ef]=l.split('|');add(nm,g,c,es,`Categoria ${c}. ${ef}`)});
+add('Ataque desarmado','Armas','-',0,'Leve, 1d3 não letal. Arma improvisada: uma mão, 1d6, -1d20 no ataque.');
+if(n)xsave();
+})();
+/* Complemento do livro básico (resumos) */
+(function(){
+TRL.Especialista['Técnico']=['Inventário Otimizado','Remendão','Improvisar','Preparado para Tudo'];
+const G=[
+['Poder de classe','Combatente','',`Armamento Pesado|Proficiência com armas pesadas.|For 2
+Artista Marcial|Desarmado causa 1d6, pode ser letal e conta como arma ágil; 1d8 em NEX 35% e 1d10 em 70%.
+Ataque de Oportunidade|Reação e 1 PE: ataque corpo a corpo em quem sair voluntariamente de um espaço adjacente.
+Combater com Duas Armas|Com duas armas (ao menos uma leve), agredir dá um ataque com cada; -1d20 nos ataques até o próximo turno.|Agi 3, treinado em Luta ou Pontaria
+Combate Defensivo|Ao agredir: -1d20 nos ataques e +5 na Defesa até o próximo turno.|Int 2
+Golpe Demolidor|Ao quebrar ou atacar objeto, 1 PE: +2 dados de dano da arma.|For 2, treinado em Luta
+Golpe Pesado|Armas corpo a corpo causam +1 dado de dano do mesmo tipo.
+Incansável|1 vez por cena, 2 PE: ação de investigação extra usando For ou Agi.
+Presteza Atlética|Ao facilitar investigação, 1 PE: usa For ou Agi; se passar, o próximo aliado a usar o bônus ganha +1d20.
+Proteção Pesada|Proficiência com proteções pesadas.|NEX 30%
+Reflexos Defensivos|+2 na Defesa e em testes de resistência.|Agi 2
+Saque Rápido|Sacar ou guardar item é ação livre; com contagem de munição, recarrega arma de disparo como ação livre 1 vez por rodada.|Treinado em Iniciativa
+Treinamento em Perícia|Treina 2 perícias; veterano a partir de NEX 35%, expert a partir de 70%. Pode repetir.`],
+['Poder de classe','Especialista','',`Artista Marcial|Desarmado causa 1d6, pode ser letal e conta como arma ágil; 1d8 em NEX 35% e 1d10 em 70%.
+Balística Avançada|Proficiência com armas táticas de fogo e +2 no dano delas.
+Ninja Urbano|Proficiência com armas táticas corpo a corpo e de disparo (não de fogo) e +2 no dano delas.
+Perito em Explosivos|Soma Int na DT dos explosivos e exclui da explosão alvos iguais ao Int.
+Transcender|Ganha um poder paranormal, mas não ganha SAN neste aumento de NEX. Pode repetir.`],
+['Trilha','Combatente','Comandante de Campo',`Inspirar Confiança|Reação e 2 PE: aliado em alcance curto refaz um teste.||10
+Estrategista|Ação padrão e 1 PE por aliado (máx. Int) em alcance curto: ganham ação de movimento extra.||40
+Brecha na Guarda|1 vez por rodada, quando aliado fere inimigo em alcance curto: reação e 2 PE para você ou aliado atacar de novo. Inspirar Confiança e Estrategista passam a alcance médio.||65
+Oficial Comandante|Ação padrão e 5 PE: aliados visíveis em alcance médio ganham ação padrão extra no próximo turno.||99`],
+['Trilha','Combatente','Guerreiro',`Técnica Letal|+2 na margem de ameaça corpo a corpo.||10
+Revidar|Ao bloquear, reação e 2 PE: contra-ataque corpo a corpo.||40
+Força Opressora|Ao acertar corpo a corpo, 1 PE: derrubar ou empurrar como ação livre. Empurrar: +5 a cada 10 de dano. Se derrubar, 1 PE para atacar o caído.||65
+Potência Máxima|No Ataque Especial corpo a corpo, os bônus numéricos dobram.||99`],
+['Trilha','Combatente','Operações Especiais',`Iniciativa Aprimorada|+5 em Iniciativa e ação de movimento extra na 1ª rodada.||10
+Ataque Extra|1 vez por rodada, ao atacar, 2 PE: ataque adicional.||40
+Surto de Adrenalina|1 vez por rodada, 5 PE: ação padrão ou de movimento extra.||65
+Sempre Alerta|Ação padrão extra no início de cada combate.||99`],
+['Trilha','Combatente','Tropa de Choque',`Casca Grossa|+1 PV a cada 5% de NEX; ao bloquear, soma Vig na resistência a dano.||10
+Cai Dentro|Inimigo em alcance curto ataca aliado: reação e 1 PE; se falhar em Vontade (DT Vig), ataca você (precisa poder alcançá-lo). Se passar, fica imune na cena.||40
+Duro de Matar|Reação e 2 PE: metade do dano não paranormal; em NEX 85%, também o paranormal.||65
+Inquebrável|Machucado: +5 Defesa e resistência a dano 5. Morrendo: não fica indefeso e pode agir.||99`],
+['Trilha','Especialista','Atirador de Elite',`Mira de Elite|Proficiência com armas de fogo de bala longa e soma Int no dano delas.||10
+Disparo Letal|Ao mirar, 1 PE: +2 na margem de ameaça do próximo ataque.||40
+Disparo Impactante|Calibre grosso, 2 PE: derrubar, desarmar, empurrar ou quebrar à distância.||65
+Atirar para Matar|Crítico com arma de fogo causa dano máximo.||99`],
+['Trilha','Especialista','Infiltrador',`Ataque Furtivo|1 vez por rodada, contra alvo desprevenido (corpo a corpo ou alcance curto) ou flanqueado, 1 PE: +1d6 (2d6 em 40%, 3d6 em 65%, 4d6 em 99%).||10
+Gatuno|+5 em Atletismo e Crime; esconde-se com deslocamento normal sem penalidade.||40
+Assassinar|Movimento e 3 PE analisando alvo em alcance curto: dobra os dados extras do 1º Ataque Furtivo; ele pode cair inconsciente ou morrendo (Fortitude DT Agi evita).||65
+Sombra Fugaz|3 PE: ignora os -15 em Furtividade após ação chamativa.||99`],
+['Trilha','Ocultista','Flagelador',`Poder do Flagelo|Paga PE de rituais com PV (2 PV por PE); só recupera com descanso.||10
+Abraçar a Dor|Reação e 2 PE: metade do dano não paranormal.||40
+Absorver Agonia|Ao zerar PV de inimigos com ritual, ganha PE temporários iguais ao círculo.||65
+Medo Tangível|Aprende o ritual Medo Tangível.||99`],
+['Trilha','Ocultista','Lâmina Paranormal',`Lâmina Maldita|Aprende Amaldiçoar Arma (ou -1 PE) e pode atacar com Ocultismo usando essa arma.||10
+Gladiador Paranormal|Cada acerto corpo a corpo dá 2 PE temporários, até o limite de PE por cena.||40
+Conjuração Marcial|1 vez por rodada, após ritual de ação padrão, 2 PE: ataque corpo a corpo livre.||65
+Lâmina do Medo|Aprende o ritual Lâmina do Medo.||99`]];
+let n=0;const nk=(a,b,c,d)=>[a,b,c,d].map(v=>String(v||'').toLowerCase()).join('|');
+const has=new Set(XS.cont.filter(c=>c.categoria==='Habilidade').map(c=>nk(c.nome,(c.x||{}).cls,(c.x||{}).cat,(c.x||{}).tri)));
+G.forEach(([cat,cls,tri,t])=>t.split('\n').forEach(l=>{const[nome,efeito,req='',nex='']=l.split('|');const k=nk(nome,cls,cat,tri);if(has.has(k))return;has.add(k);
+XS.cont.push({id:'livro-'+(n++)+'-'+Date.now(),sistema:'v12',edicao:'v1.2',categoria:'Habilidade',nome,descricao:'Resumo do livro básico',x:{cat,cls,tri,nex,pe:'',acao:'',req,cond:'',efeito,conf:'CONFIRMADO'},ver:'PERSONALIZADO',conf:'CONFIRMADO',src:'custom',origem:'Ordem Paranormal RPG (resumo)'})}));
+if(n)xsave();
+})();
+
 REN_MAP.rit={};RIT79.forEach(o=>REN_MAP.rit[o.orig]=o.nome);
 xsave();
 /* formas: Discente/Verdadeiro respeitam o NEX da forma (separado do NEX do círculo) */
@@ -2171,9 +2347,6 @@ function virt(){const o=[],tr=f=>{try{f()}catch(e){}};
 tr(()=>(S.chars||[]).forEach(x=>{const c=cd(x);o.push({id:'v-pc-'+x.id,nome:c.nome||'Agente',cat:CATS[0],sys:'op1',src:c.ret||'',cor:'#4a8fe0'})}));
 tr(()=>(XS.fichas||[]).forEach(f=>o.push({id:'v-fc-'+f.id,nome:f.d.nome||'Sem nome',cat:CATS[0],sys:f.sys,src:f.d.ret||'',cor:'#4a8fe0'})));
 tr(()=>ALL().forEach(e=>{const n=e.nome||e.n;if(!n)return;const raw=n+' '+(e.ameaca||'')+' '+(e.classe||''),cat=/npc|imp/.test(e.kind||'')?CATS[1]:/lend|primord|ancestral/i.test(raw)?CATS[4]:/chefe|lorde|senhor|rei\b|rainha/i.test(raw)?CATS[3]:CATS[2],el=e.elem||(e.x||{}).elem||'';o.push({id:'v-b-'+e.id,nome:n,cat,sys:e.sys==='dnd'?'dnd':e.sys==='v12'?'op2':'op1',elem:el,src:criArt(e),oy:CRI_OY[criArtId(e)]||0,cor:(ELS()[el]||['#c2202a'])[0]})}));
-tr(()=>RIT.forEach(r=>o.push({id:'v-r-'+r.id,nome:r.n,cat:CATS[5],sys:'op1',elem:r.cat,cor:CAT[r.cat][0]})));
-tr(()=>LIB.forEach(l=>o.push({id:'v-h-'+l.id,nome:l.n,cat:CATS[6],sys:'op1',elem:'',cor:'#b8975a'})));
-tr(()=>XS.cont.forEach(c=>{const k=(c.categoria||'').toLowerCase(),el=(c.x||{}).elem||(c.x||{}).escola||'';o.push({id:'v-x-'+c.id,nome:c.nome,cat:/ritual|magia|feiti/.test(k)?CATS[5]:/item|arma|equip|objeto/.test(k)?CATS[7]:/criatura|monstro|amea/.test(k)?CATS[2]:CATS[6],sys:c.sistema==='v12'?'op2':c.sistema,elem:el,cor:(ELS()[el]||['#b8975a'])[0]})}));
 return o}
 function all(){const v=virt(),ov=Object.fromEntries(XS.tkl.map(t=>[t.id,t])),L=[...v.map(t=>ov[t.id]?Object.assign({},t,ov[t.id]):t),...XS.tkl.filter(t=>t.id[0]!=='v')];L.forEach(t=>{t.bd=t.bd??6;t.sty=t.sty||'simples';t.forma=t.forma||'circulo'});TK.M=Object.fromEntries(L.map(t=>[t.id,t]));return L}
 
@@ -3595,5 +3768,497 @@ new MutationObserver(run).observe(document.body,{childList:true,subtree:true});r
 #app .sc::before{height:150px!important}
 @media(min-width:900px){#app .vd-c .ic{height:86px!important}#vdash .vd-hero{min-height:360px}}
 </style>
+<style id="op1v">
+body.op1{--bg:#141416;--panel:#202024;--line:#333338;--txt:#f1f1f3;--mute:#aaaab2;--blood:#9b30f0;--gold:#b26cff;background:var(--bg)!important;font-family:Roboto,system-ui,sans-serif}
+body.op1 main .card,body.op1 main .doc{background:var(--panel)!important;color:var(--txt);border:1px solid #2b2b30!important;border-radius:4px!important;box-shadow:none!important}
+body.op1 main h2{color:var(--txt)!important;font-family:Roboto,system-ui,sans-serif!important}
+body.op1 main button.b,body.op1 main .chip.on{background:#9b30f0!important;border-color:#9b30f0!important;color:#fff;border-radius:4px!important}
+body.op1 main button.o,body.op1 main .chip{border:1px solid #6a2a9e!important;border-radius:4px!important;color:var(--txt)}
+body.op1 main button.o{background:transparent!important}
+body.op1 main input,body.op1 main select,body.op1 main textarea{background:transparent!important;color:var(--txt)!important;border:0!important;border-bottom:1px solid #77777f!important;border-radius:0!important}
+body.op1 main select option{background:#202024}
+body.op1 main input:focus,body.op1 main textarea:focus{border-bottom:2px solid #9b30f0!important}
+body.op1 main .secs{display:none}
+body.op1 main .secs.ab{display:grid!important;grid-template-columns:1fr 1fr;gap:12px;position:fixed;left:12px;right:12px;max-width:520px;margin:auto;bottom:calc(144px + env(safe-area-inset-bottom,0px));max-height:55vh;overflow:auto;padding:12px;background:#141416f2;z-index:40}
+body.op1 main .secs .chip{background:#1b1b1f!important;text-transform:uppercase;min-height:48px}
+body.op1 main .secs .chip.on{background:#3a1a5c!important}
+#fab1{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;background:#2a2a2e;border:0;color:#fff;font-size:26px;z-index:41;cursor:pointer}
+:is(body.op1,.trbox) .hb{background:#1b1b1f;border:1px solid #2e2e34;border-radius:4px;margin-bottom:10px}
+:is(body.op1,.trbox) .hb summary{display:flex;gap:14px;align-items:center;padding:14px;font-weight:700;cursor:pointer;list-style:none}
+:is(body.op1,.trbox) .hb summary::-webkit-details-marker{display:none}
+:is(body.op1,.trbox) .hb summary::before{content:"⌄";color:#b26cff;font-size:22px;line-height:1}
+:is(body.op1,.trbox) .hb[open] summary{border-bottom:1px solid #9b30f0}
+:is(body.op1,.trbox) .hb[open] summary::before{content:"⌃"}
+:is(body.op1,.trbox) .hb div{padding:12px 14px}
+</style>
+<script>
+(function(){
+const f=ficha;ficha=()=>{let h=f().replace(/<div class="chips">(?=<button class="chip [^"]*" onclick="ft=)/,'<div class="chips secs">').replace('>Histórico</button>','>Descrição</button>').replace('>Poderes</button>','>Habilidades</button>').replace('>Geral</button>','>Informações</button>');
+if(ft==='hab')h=h.replace(/<div class="item"><div style="flex:1"><b>(.*?)<\/b> <span class="tag">(.*?)<\/span><br><span[^>]*>([\s\S]*?)<\/span><\/div><button class="b" onclick="(usePow\(\d+\))">Usar<\/button><\/div>/g,'<details class="hb"><summary>$1</summary><div><span class="tag">$2</span><p>$3</p><button class="b" onclick="$4">Usar</button></div></details>').replace(/(<h2>Poderes de [^<]*<\/h2>)/,'$1<input aria-label="Filtrar habilidades" placeholder="Filtrar habilidades" style="margin-bottom:14px" oninput="const q=this.value.toLowerCase();document.querySelectorAll(\'.hb\').forEach(e=>e.hidden=!e.textContent.toLowerCase().includes(q))">');
+return h};
+const sync=()=>{const op=(window.XS&&0)||(typeof XS!=='undefined'&&XS.env==='op1')||['painel','pers','camp','grim','inv','comb'].includes(tab);document.body.classList.toggle('op1',op);
+const s=document.querySelector('main .secs');let b=document.getElementById('fab1');
+if(s&&op){if(!b){b=document.createElement('button');b.id='fab1';b.textContent='▦';b.setAttribute('aria-label','Seções da ficha');b.onclick=()=>{const m=document.querySelector('main .secs');if(m)b.textContent=m.classList.toggle('ab')?'✕':'▦'};document.body.appendChild(b)}}else if(b)b.remove()};
+new MutationObserver(()=>{const b=document.getElementById('fab1');if(b&&!document.querySelector('.secs.ab'))b.textContent='▦';sync()}).observe(document.getElementById('app'),{childList:true,subtree:true});
+render();sync();
+})();
+</script>
+<style id="op1tr">:is(body.op1,.trbox) .hb summary .add{margin-left:auto;min-width:40px;min-height:36px;background:#9b30f0;color:#fff;border:0;border-radius:4px;font-size:22px}:is(body.op1,.trbox) .trc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}</style>
+<script>
+(function(){
+const D={Combatente:{
+'Aniquilador':['A Favorita|0|Escolha uma arma favorita: a categoria dela é reduzida em I. (De memória: confira na pág. 26.)','Técnica Secreta|2|A favorita passa a categoria -II. No Ataque Especial com ela, cada efeito custa +2 PE: Amplo (atinge um alvo adicional no alcance) ou Destruidor (+1 no multiplicador de crítico). (De memória: confira na pág. 26.)','Técnica Sublime|0|Novos efeitos para a Técnica Secreta: Letal (+2 na margem de ameaça; escolhido duas vezes, +5) e Perfurante (ignora até 5 de resistência a dano do alvo). (De memória: confira na pág. 26.)','Máquina de Matar|0|Arma favorita: categoria -III, +2 na margem de ameaça e +1 dado de dano.'],
+'Comandante de Campo':['Inspirar Confiança|2|Reação: aliado em alcance curto rola de novo um teste.','Estrategista|1|Ação padrão, 1 PE por aliado (máx. Intelecto): movimento extra no turno deles.','Brecha na Guarda|2|1/rodada, reação: ataque extra quando um aliado causa dano. Alcances sobem para médio.','Oficial Comandante|5|Ação padrão: aliados em alcance médio ganham ação padrão extra.'],
+'Guerreiro':['Técnica Letal|0|+2 na margem de ameaça corpo a corpo.','Revidar|2|Ao bloquear, reação para atacar quem atacou.','Força Opressora|1|Ao acertar corpo a corpo, derrubar ou empurrar como ação livre.','Potência Máxima|0|Bônus do Ataque Especial corpo a corpo são dobrados.'],
+'Operações Especiais':['Iniciativa Aprimorada|0|+5 em Iniciativa e movimento extra na 1ª rodada.','Ataque Extra|2|1/rodada: um ataque adicional.','Surto de Adrenalina|5|1/rodada: ação padrão ou de movimento extra.','Sempre Alerta|0|Ação padrão extra no início de cada combate.'],
+'Tropa de Choque':['Casca Grossa|0|+1 PV a cada 5% de NEX; no bloqueio, soma Vigor à resistência.','Cai Dentro|1|Reação: oponente testa Vontade (DT Vig) ou ataca você no lugar do aliado.','Duro de Matar|2|Reação: metade do dano não paranormal (paranormal a partir de 85%).','Inquebrável|0|Machucado: +5 Defesa e resistência 5. Morrendo, ainda age.']},
+Especialista:{
+'Atirador de Elite':['Mira de Elite|0|Proficiência com balas longas; soma Intelecto no dano.','Disparo Letal|1|Ao mirar, +2 na margem de ameaça do próximo ataque.','Disparo Impactante|2|Calibre grosso: manobras à distância.','Atirar para Matar|0|Crítico com arma de fogo causa dano máximo.'],
+'Infiltrador':['Ataque Furtivo|1|1/rodada: +1d6 em alvo desprevenido ou flanqueado (até +4d6).','Gatuno|0|+5 em Atletismo e Crime; esconder-se sem perder deslocamento.','Assassinar|3|Analisa o alvo: dobra os dados do furtivo e pode derrubá-lo (Fortitude evita).','Sombra Fugaz|3|Ignora os -15 em Furtividade após ação chamativa.'],
+'Médico de Campo':['Paramédico|2|Cura 2d10 PV adjacente; +1d10 por +1 PE nos NEX seguintes. Exige Medicina e kit.','Equipe de Trauma|2|Remove uma condição de aliado (exceto morrendo).','Resgate|0|Aproxima-se de aliado ferido como ação livre; +5 Defesa ao socorrer.','Reanimação|10|1/cena: traz de volta quem morreu na cena (exceto dano massivo).'],
+'Negociador':['Eloquência|1|1 PE por alvo: fascina com Diplomacia, Enganação ou Intimidação.','Discurso Motivador|4|Bônus de um dado em perícias para o grupo; 8 PE para dois a partir de 65%.','Eu Conheço um Cara|0|1/missão: pede um favor à rede de contatos.','Truque de Mestre|5|Imita habilidade vista na cena, pagando os custos dela.'],
+'Técnico':['Inventário Otimizado|0|Soma Intelecto à Força na carga.','Remendão|1|Conserta item quebrado; equipamento geral com categoria -I.','Improvisar|2|Cria equipamento temporário (+2 PE por categoria).','Preparado para Tudo|3|Tira da bolsa um item que não seja arma (3 PE por categoria).']},
+Ocultista:{
+'Conduíte':['Ampliar Ritual|2|+2 PE: aumenta o alcance ou dobra a área.','Acelerar Ritual|4|1/rodada: conjura como ação livre.','Anular Ritual|0|Gasta o mesmo PE do ritual e disputa Ocultismo para anulá-lo.','Canalizar o Medo|0|Aprende o ritual Canalizar o Medo.'],
+'Flagelador':['Poder do Flagelo|0|Paga rituais com PV (2 PV por PE).','Abraçar a Dor|2|Reação: metade do dano não paranormal.','Absorver Agonia|0|Derrubar inimigos com ritual dá PE temporários iguais ao círculo.','Medo Tangível|0|Aprende o ritual Medo Tangível.'],
+'Graduado':['Saber Ampliado|0|Rituais extras a cada círculo.','Grimório Ritualístico|0|Grimório guarda rituais extras (quantidade = Intelecto).','Rituais Eficientes|0|DT dos seus rituais +5.','Conhecendo o Medo|0|Aprende o ritual Conhecendo o Medo.'],
+'Intuitivo':['Mente Sã|0|Resistência paranormal +5.','Presença Poderosa|0|Soma Presença ao limite de PE para rituais.','Inabalável|0|Resistência mental e paranormal 10.','Presença do Medo|0|Aprende o ritual Presença do Medo.'],
+'Lâmina Paranormal':['Lâmina Maldita|0|Aprende Amaldiçoar Arma (ou -1 PE); pode atacar com Ocultismo.','Gladiador Paranormal|0|Acerto corpo a corpo dá 2 PE temporários.','Conjuração Marcial|2|Após ritual de ação padrão, ataque como ação livre.','Lâmina do Medo|0|Aprende o ritual Lâmina do Medo.']}};
+const NX=[10,40,65,99],all={};
+for(const c in D)for(const t in D[c]){const p=[];D[c][t].forEach((s,i)=>{if(!s)return;const[n,pe,e]=s.split('|');p.push({n,nx:NX[i],pe:+pe,e});all[n]={c,t,nx:NX[i]};if(!LIB.some(l=>l.n===n&&l.cls===c))LIB.push({id:'of-'+n,n,cat:'Habilidade de trilha',cls:c,tri:t,pe:+pe,e,rq:`Classe ${c}, trilha ${t}, NEX ${NX[i]}%`,nx:NX[i],lm:''})});if(!TR9.some(q=>q.n===t&&q.c===c))TR9.push({c,n:t,s:'◆',d:'Trilha do livro',st:'',ra:'',rv:0,p})}
+let cl='',tr='';
+window.trSel=(c,t)=>{cl=c;tr=t;render()};
+window.trAdd=n=>{const a=all[n],x=S.c.x=S.c.x||{},o=Array.isArray(x.pod)?x.pod:(x.pod=[]);
+if(o.includes(n))x.pod=o.filter(v=>v!==n);else{if(a.c!==S.c.classe)return toast('Trilha de outra classe.');if((S.c.nex??5)<a.nx)return toast('Requer NEX '+a.nx+'%.');
+if(x.tri&&x.tri!==a.t&&!(a.nx===10&&S.c.nex>=50)&&o.some(v=>all[v]&&all[v].t===x.tri))return toast('Você já segue a trilha '+x.tri+'.');if(!x.tri||!o.some(v=>all[v]&&all[v].t===x.tri))x.tri=a.t;o.push(n)}save();render()};
+const card=()=>{const c=cl||(D[S.c.classe]?S.c.classe:'Combatente'),t=D[c][tr]?tr:Object.keys(D[c])[0],o=(S.c.x||{}).pod||[];
+const chip=(a,b,l,on)=>`<button class="chip ${on?'on':''}" onclick="trSel('${a}','${b}')">${l}</button>`;
+return`<div class="card trbox"><h2>Trilhas</h2><p class="lk">O botão + adiciona ao agente atual: ${esc(S.c.nome||'Agente')} (${S.c.classe||'sem classe'}, NEX ${S.c.nex??5}%).</p><div class="trc">${Object.keys(D).map(k=>chip(k,'',k,k===c)).join('')}</div><div class="trc">${Object.keys(D[c]).map(k=>chip(c,k,k,k===t)).join('')}</div>${D[c][t].map((s,i)=>{if(!s)return`<p class="lk">NEX ${NX[i]}%: falta a página 26 do livro.</p>`;const[n,pe,e]=s.split('|');return`<details class="hb"><summary>NEX ${NX[i]}% - ${n}<button class="add" aria-label="${o.includes(n)?'Remover':'Adicionar'} ${n}" onclick="event.preventDefault();trAdd('${n}')">${o.includes(n)?'✓':'+'}</button></summary><div>${+pe?`<span class="tag">${pe} PE</span>`:''}<p>${e}</p></div></details>`}).join('')}</div>`};
+const b=bib12;bib12=()=>{const h=b();if(LQ.c!=='Trilha')return h;const i=h.indexOf('<div class="card">');return h.slice(0,i)+card()+h.slice(i)};
+render();
+})();
+</script>
+<script id="eqlivro">
+(function(){
+const G=['Armas','Munições','Proteções','Acessórios','Itens gerais','Paranormais','Modificações'];
+let g='Armas',q='';
+const all=()=>XS.cont.filter(c=>c.sistema==='v12'&&c.categoria==='Equipamento');
+const grp=c=>(c.x||{}).cat||'Itens gerais';
+function item(c){const x=c.x||{},n=c.nome,sh=n==='Escudo';
+const o={n,cat:'Ferramenta',d:'',k:'',a:'',esp:+x.esp||0,p:x.efeito||c.descricao||'',im:'',eq:false};
+if(grp(c)==='Armas'){o.cat='Arma';const m=/Dano ([^,]+), crítico ([^,]+), alcance ([^,]+), tipo ([^.]+)\.\s*(.*)/.exec(o.p);
+if(m){o.d=m[1].split('/')[0];o.k=m[2];o.a=m[3]==='-'?'Corpo a corpo':m[3];o.p=[m[1].includes('/')?'Dano '+m[1]:'','Tipo '+m[4],m[5]].filter(Boolean).join('. ')}
+else if(n==='Ataque desarmado'){o.d='1d3';o.k='x2';o.a='Corpo a corpo'}}
+else if(grp(c)==='Proteções'){o.cat='Proteção';if(sh)o.sh=1;else o.def=n==='Proteção pesada'?10:n==='Proteção leve'?5:2}
+else if(grp(c)==='Paranormais')o.cat='Item paranormal';
+else if(grp(c)==='Munições'||/^(Granada|Mina|Cicatrizante)/.test(n))o.cat='Consumível';
+return o}
+const find=id=>XS.cont.find(c=>c.id===id);
+window.eqAgente=id=>{const c=find(id);if(!c)return;S.items.push(item(c));save();closeM();render();toast(c.nome+' adicionado à mochila.')};
+window.eqAdd=id=>{const L=(XS.fichas||[]).filter(f=>f.sys==='v12');if(tab==='inv'||!L.length)return eqAgente(id);
+modal(`<h2>Adicionar a quem?</h2><div class="item"><div style="flex:1">${esc(S.c.nome||'Agente')} (agente atual)</div><button class="b" onclick="eqAgente('${id}')">Adicionar</button></div>${L.map(f=>`<div class="item"><div style="flex:1">${esc(f.d.nome||'Sem nome')}</div><button class="b" onclick="l2f('${id}','${f.id}')">Adicionar</button></div>`).join('')}<button class="b o" onclick="closeM()">Fechar</button>`)};
+window.eqDel=id=>{if(!confirm('Excluir este item cadastrado?'))return;XS.cont=XS.cont.filter(c=>c.id!==id);xsave();render()};
+window.eqG=v=>{g=v;render()};
+window.eqQ=v=>{q=v;document.getElementById('eqlist').innerHTML=list()};
+function list(){const t=q.trim().toLowerCase(),L=all().filter(c=>t?(c.nome+' '+((c.x||{}).efeito||'')).toLowerCase().includes(t):grp(c)===g);
+return L.map(c=>{const x=c.x||{},mod=grp(c)==='Modificações',cat=(c.descricao||'').replace('Categoria ','Cat. ');
+return`<details class="hb"><summary>${esc(c.nome)}${mod?'':`<button class="add" aria-label="Adicionar ${esc(c.nome)}" onclick="event.preventDefault();eqAdd('${c.id}')">+</button>`}</summary><div><span class="tag">${esc(cat||'Cadastrado')}</span>${mod?'':`<span class="tag">${esc(String(x.esp||0))} espaço(s)</span>`}<p>${esc(x.efeito||c.descricao||'')}</p>${c.id.startsWith('eq-')?'':`<button class="b o" onclick="eqDel('${c.id}')">Excluir</button>`}</div></details>`}).join('')||'<p class="lk">Nada encontrado.</p>'}
+function card(){const gs=[...G,...new Set(all().map(grp).filter(v=>!G.includes(v)))];
+return`<div class="card trbox"><h2>Equipamentos</h2><input aria-label="Buscar equipamento" placeholder="Buscar em todos" value="${esc(q)}" oninput="eqQ(this.value)"><div class="trc">${gs.map(v=>`<button class="chip ${!q&&g===v?'on':''}" onclick="eqG('${v}')">${v}</button>`).join('')}</div><div id="eqlist">${list()}</div></div>`}
+const b=bib12;bib12=()=>LQ.c!=='Equipamento'?b():rpb('← Menu','XS.mod=null;render()')+card()+`<button class="b" onclick="lForm()">+ Cadastrar</button>`;
+const v=inv;inv=()=>card()+v();
+render();
+})();
+</script>
+<script id="abaslivro">
+(function(){
+const CLS={Combatente:{pv:'20 + Vig; +4 (+Vig) por NEX',pe:'2 + Pre; +2 (+Pre) por NEX',san:'12; +3 por NEX',per:'Luta ou Pontaria, Fortitude ou Reflexos, e mais 1 + Int',prof:'Armas simples e táticas, proteções leves',h:[['Ataque Especial','2 PE: +5 no ataque ou no dano. Em NEX 25%, 55% e 85% o gasto máximo sobe para 3, 4 e 5 PE (+10, +15, +20).']]},
+Especialista:{pv:'16 + Vig; +3 (+Vig) por NEX',pe:'3 + Pre; +3 (+Pre) por NEX',san:'16; +4 por NEX',per:'7 + Int à escolha',prof:'Armas simples e proteções leves',h:[['Eclético','2 PE: recebe os benefícios de treinado no teste.'],['Perito','Escolha duas perícias treinadas (não Luta/Pontaria). 2 PE: +1d6. Em NEX 25%, 55% e 85%: 3 PE +1d8, 4 PE +1d10, 5 PE +1d12.'],['Engenhosidade','NEX 40%: +2 PE no Eclético para agir como veterano. NEX 75%: +4 PE para agir como expert.']]},
+Ocultista:{pv:'12 + Vig; +2 (+Vig) por NEX',pe:'4 + Pre; +4 (+Pre) por NEX',san:'20; +5 por NEX',per:'Ocultismo, Vontade e mais 3 + Int',prof:'Armas simples',h:[['Escolhido pelo Outro Lado','Começa com 3 rituais de 1º círculo e aprende um a cada NEX, fora do limite. 2º círculo em NEX 25%, 3º em 55%, 4º em 85%.']]}};
+const COM='Transcender|Escolha um poder paranormal; não ganha SAN neste aumento de NEX. Pode repetir.\nTreinamento em Perícia|Duas perícias ficam treinadas; veterano a partir de NEX 35%, expert a partir de 70%. Pode repetir.';
+const P={Combatente:`Armamento Pesado|Proficiência com armas pesadas. Requer For 2.
+Artista Marcial|Desarmado 1d6 (1d8 em NEX 35%, 1d10 em 70%), pode ser letal e conta como arma ágil.
+Ataque de Oportunidade|Reação e 1 PE: ataque corpo a corpo em quem sai de um espaço adjacente.
+Combater com Duas Armas|Ao agredir, um ataque com cada arma (uma leve), com -1d20 até o próximo turno. Requer Agi 3 e Luta ou Pontaria.
+Combate Defensivo|Ao agredir: -1d20 nos ataques e +5 Defesa. Requer Int 2.
+Golpe Demolidor|1 PE: +2 dados de dano ao quebrar ou atacar objetos. Requer For 2 e Luta.
+Golpe Pesado|Armas corpo a corpo causam +1 dado de dano.
+Incansável|1 vez por cena, 2 PE: ação de investigação extra usando For ou Agi.
+Presteza Atlética|1 PE: usa For ou Agi ao facilitar a investigação; se passar, o próximo aliado ganha +1d20.
+Proteção Pesada|Proficiência com proteções pesadas. Requer NEX 30%.
+Reflexos Defensivos|+2 em Defesa e testes de resistência. Requer Agi 2.
+Saque Rápido|Saca ou guarda itens como ação livre. Requer Iniciativa.
+Segurar o Gatilho|Ao acertar com arma de fogo, pode atacar de novo o mesmo alvo pagando PE crescente.*
+Sentido Tático|Movimento e 2 PE: soma Int em Defesa e resistências até o fim da cena.*
+Tanque de Guerra|Com proteção pesada, a Defesa e a resistência a dano dela aumentam em 2.*
+Tiro Certeiro|Soma Agi no dano de armas de disparo em alcance curto e ignora a penalidade por atirar em combate corpo a corpo.*
+Tiro de Cobertura|Ação padrão e 1 PE: Pontaria contra Vontade para prender o alvo no lugar e impor -5.*`,
+Especialista:`Artista Marcial|Desarmado 1d6 (1d8 em NEX 35%, 1d10 em 70%), pode ser letal e conta como arma ágil.
+Balística Avançada|Proficiência com armas táticas de fogo e +2 no dano delas.
+Conhecimento Aplicado|2 PE: a perícia usa Int (não vale para Luta/Pontaria). Requer Int 2.
+Hacker|+5 para invadir sistemas; hackear leva uma ação completa. Requer Tecnologia.
+Mãos Rápidas|1 PE: teste de Crime como ação livre. Requer Agi 3 e Crime.
+Mochila de Utilidades|Um item (não arma) conta como uma categoria abaixo e ocupa 1 espaço a menos.
+Movimento Tático|1 PE: ignora penalidade de terreno difícil e de escalar até o fim do turno. Requer Atletismo.
+Na Trilha Certa|Ao achar pistas, 1 PE: +1d20 no próximo teste; custo e bônus acumulam.
+Nerd|1 vez por cena, 2 PE: Atualidades DT 20 para obter uma informação útil.
+Ninja Urbano|Proficiência com armas táticas corpo a corpo e de disparo (não de fogo) e +2 no dano delas.
+Pensamento Ágil|1 vez por rodada em investigação, 2 PE: procurar pistas de novo.
+Perito em Explosivos|Soma Int na DT dos explosivos e poupa alvos iguais ao Int.
+Primeira Impressão|+2d20 no 1º teste de Diplomacia, Enganação, Intimidação ou Intuição da cena.`,
+Ocultista:`Camuflar Ocultismo|Ação livre para ocultar símbolos; +2 PE para conjurar sem componentes nem gestos.
+Criar Selo|Fabrica selos de rituais conhecidos (interlúdio e PE do ritual); máximo igual à Pre.
+Envolto em Mistério|+5 em Enganação e Intimidação contra quem não é treinado em Ocultismo.
+Especialista em Elemento|+2 na DT dos rituais do elemento escolhido.
+Ferramentas Paranormais|Item paranormal com categoria -I; ativa itens sem pagar PE.
+Fluxo de Poder|Sustenta dois rituais com uma ação livre, pagando cada um. Requer NEX 60%.
+Guiado pelo Paranormal|1 vez por cena, 2 PE: ação de investigação extra.
+Identificação Paranormal|+10 em Ocultismo para identificar criaturas, objetos e rituais.
+Improvisar Componentes|1 vez por cena: Investigação DT 15 para achar componentes.
+Intuição Paranormal|Soma Int ou Pre ao facilitar investigação.
+Mestre em Elemento|-1 PE nos rituais do elemento. Requer Especialista em Elemento e NEX 45%.
+Ritual Potente|Soma Int no dano ou cura dos rituais. Requer Int 2.
+Ritual Predileto|-1 PE no custo de um ritual conhecido.
+Tatuagem Ritualística|-1 PE em rituais de alcance pessoal que tenham você como alvo.`};
+const PAT=[['Recruta',0,'Baixo','I: 2'],['Operador',20,'Médio','I: 3, II: 1'],['Agente especial',50,'Médio','I: 3, II: 2, III: 1'],['Oficial de operações',100,'Alto','I: 3, II: 3, III: 2, IV: 1'],['Agente de elite',200,'Ilimitado','I: 3, II: 3, III: 3, IV: 2']];
+let pc='Combatente';
+window.abaP=c=>{pc=c;render()};
+const hb=(t,b)=>`<details class="hb"><summary>${t}</summary><div>${b}</div></details>`;
+const own=cat=>XS.cont.filter(c=>c.sistema==='v12'&&c.categoria===cat).map(c=>hb(esc(c.nome),`<p>${esc((c.x||{}).efeito||c.descricao||'')}</p>`)).join('');
+const V={
+Classe:()=>Object.entries(CLS).map(([n,c])=>hb(n,`<p><b>PV:</b> ${c.pv}<br><b>PE:</b> ${c.pe}<br><b>SAN:</b> ${c.san}<br><b>Perícias:</b> ${c.per}<br><b>Proficiências:</b> ${c.prof}</p>${c.h.map(h=>`<p><b>${h[0]}:</b> ${h[1]}</p>`).join('')}<p><b>Progressão:</b> trilha em 10%, 40%, 65% e 99%; poder em 15%, 30%, 45%, 60%, 75% e 90%; atributo em 20%, 50%, 80% e 95%; grau de treinamento em 35% e 70%; versatilidade em 50%.</p>`)).join(''),
+Origem:()=>ORG.map(o=>hb(esc(o.n),`<p><b>${esc(o.pw[0])}:</b> ${esc(o.pw[1])}</p>`)).join(''),
+Poder:()=>`<div class="trc">${Object.keys(P).map(k=>`<button class="chip ${pc===k?'on':''}" onclick="abaP('${k}')">${k}</button>`).join('')}</div>`+(P[pc]+'\n'+COM).split('\n').map(l=>{const[n,e]=l.split('|');return hb(n,`<p>${e.replace('*','')}</p>${e.endsWith('*')?'<p class="lk">Texto de memória (página 26 não enviada): confira no livro.</p>':''}`)}).join(''),
+Patente:()=>PAT.map(([n,pp,cr,l])=>hb(n,`<p><b>Pontos de prestígio:</b> ${pp}<br><b>Crédito:</b> ${cr}<br><b>Itens por categoria:</b> ${l}</p>`)).join('')};
+const T={Classe:'Classes',Origem:'Origens',Poder:'Poderes',Patente:'Patentes'};
+const b=bib12;bib12=()=>V[LQ.c]?rpb('← Menu','XS.mod=null;render()')+`<div class="card trbox"><h2>${T[LQ.c]}</h2>${V[LQ.c]()}${own(LQ.c)}</div><button class="b" onclick="lForm()">+ Cadastrar</button>`:b();
+render();
+})();
+</script>
+<script>
+/* ===== Tela: áudio do sistema e várias transmissões ===== */
+(()=>{if(typeof VZ==='undefined')return;
+let mix=null,chave='',nos=[],pick=null;
+const solta=()=>{nos.forEach(n=>n.disconnect());nos=[];mix=null;chave=''};
+/* faixa de áudio enviada: microfone, ou microfone + som da tela */
+VZ.out=()=>{const m=VZ.ls?.getAudioTracks()[0],s=VZ.scr?.getAudioTracks()[0];
+ if(!s||!VZ.ac){solta();return m||null}
+ const k=s.id+(m?m.id:'');if(k!==chave){solta();const d=VZ.ac.createMediaStreamDestination();for(const t of[m,s])if(t){const n=VZ.ac.createMediaStreamSource(new MediaStream([t]));n.connect(d);nos.push(n)}mix=d.stream.getAudioTracks()[0];chave=k}
+ return mix};
+VZ.feed=pe=>{try{pe.at&&pe.at.sender.replaceTrack(VZ.out());const v=VZ.scr?VZ.scr.getVideoTracks()[0]:null;pe.vt&&pe.vt.sender.replaceTrack(v);if(v)VZ.br(pe)}catch(e){}};
+VZ.share=async()=>{if(!VZ.sala)return;if(VZ.scr)return VZ.unshare();
+ if(!navigator.mediaDevices?.getDisplayMedia)return toast('Este aparelho não permite compartilhar a tela. Você ainda pode assistir.');
+ if(VZ.pf(VZ.id()).tela===false)return toast('O mestre bloqueou seu compartilhamento de tela.');
+ const sala=VZ.sala;try{const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:30}},audio:{suppressLocalAudioPlayback:false,restrictOwnAudio:true},systemAudio:'include'});
+  if(VZ.sala!==sala||VZ.scr)return s.getTracks().forEach(t=>t.stop());
+  const v=s.getVideoTracks()[0];v.contentHint='detail';v.onended=()=>VZ.unshare();VZ.scr=s;pick=VZ.id();Object.values(VZ.pc).forEach(VZ.feed);await VZ.track();VZ.eye();VZ.dock();VZ.ui()
+ }catch(e){if(e.name!=='NotAllowedError')toast('Não foi possível compartilhar a tela.')}};
+const unshare=VZ.unshare;VZ.unshare=()=>{unshare();solta();Object.values(VZ.pc).forEach(VZ.feed)};
+const telas=()=>{const l=[];if(!VZ.sala)return l;if(VZ.scr)l.push([VZ.id(),VZ.scr]);for(const u in VZ.pr){const p=VZ.pr[u];if(u!==VZ.id()&&p.s===VZ.sala&&p.h&&VZ.pf(u).tela!==false&&VZ.pc[u]?.vs)l.push([u,VZ.pc[u].vs])}return l};
+VZ.eye=()=>{const l=telas(),[u,s]=l.find(x=>x[0]===pick)||l[0]||[null,null];VZ.view=u;const e=document.getElementById('vzvid');if(e){if(e.srcObject!==s){e.srcObject=s;if(s)e.play().catch(()=>0)}e.muted=true}VZ.dock()};
+const sel=document.createElement('select');sel.setAttribute('aria-label','Tela em exibição');sel.onchange=()=>{pick=sel.value;VZ.eye()};let antes='';
+setInterval(()=>{const e=document.getElementById('vzvid'),l=telas();sel.hidden=l.length<2;if(!e)return;if(sel.nextSibling!==e)e.before(sel);
+ const h=l.map(([u])=>`<option value="${esc(u)}">Tela de ${esc(u===VZ.id()?'você':VZ.nameOf(u))}</option>`).join('');if(h!==antes)sel.innerHTML=antes=h;if(VZ.view)sel.value=VZ.view},1000)})();
+</script>
+<script>
+/* ===== Voz: dispositivos, ruído, sensibilidade, qualidade ===== */
+(()=>{if(typeof VZ==='undefined')return;
+const P=Object.assign({in:'',out:'',ec:true,ns:true,ag:true,gate:0,scr:'n'},JSON.parse(localStorage.getItem('veu_audio')||'{}'));
+const save=()=>localStorage.setItem('veu_audio',JSON.stringify(P));
+const Q={n:[1920,15,2500000],f:[1280,30,2000000],e:[1280,8,700000]};
+let raw=null,gt=0,seq=0,fator=1,info='';
+const stopRaw=()=>{clearInterval(gt);if(raw){raw.getTracks().forEach(t=>t.stop());raw=null}};
+async function mic(){if(!VZ.sala)return;const n=++seq,c={echoCancellation:P.ec,noiseSuppression:P.ns,autoGainControl:P.ag};
+ let s;try{s=await navigator.mediaDevices.getUserMedia({audio:P.in?{...c,deviceId:{exact:P.in}}:c})}
+ catch(e){try{s=await navigator.mediaDevices.getUserMedia({audio:c});toast('Microfone escolhido indisponível. Usando o padrão.')}catch(x){return toast('Sem acesso ao microfone. Permita o acesso no navegador.')}}
+ if(n!==seq||!VZ.sala){s.getTracks().forEach(t=>t.stop());return}
+ stopRaw();if(VZ.ls)VZ.ls.getTracks().forEach(t=>t.stop());raw=s;let out=s;
+ if(P.gate>0&&VZ.ac){const src=VZ.ac.createMediaStreamSource(s),an=VZ.ac.createAnalyser(),g=VZ.ac.createGain(),d=VZ.ac.createMediaStreamDestination(),b=new Uint8Array(an.fftSize=512);
+  src.connect(an);src.connect(g);g.connect(d);let ate=0;
+  gt=setInterval(()=>{an.getByteTimeDomainData(b);let m=0;for(const v of b)m=Math.max(m,Math.abs(v-128));if(m>P.gate)ate=Date.now()+350;g.gain.setTargetAtTime(Date.now()<ate?1:0,VZ.ac.currentTime,.02)},50);out=d.stream}
+ VZ.ls=out;out.getAudioTracks().forEach(t=>t.enabled=VZ.mic&&VZ.pf(VZ.id()).falar!==false);
+ VZ.tap(VZ.id(),out);Object.values(VZ.pc).forEach(VZ.feed);list()}
+const join=VZ.join,leave=VZ.leave,share=VZ.share;
+VZ.join=async id=>{await join(id);if(VZ.sala===id){await mic();ui()}};
+VZ.leave=(...a)=>{seq++;stopRaw();leave(...a);ui()};
+VZ.openMic=async()=>{VZ.mic=true;await mic();if(VZ.ls)VZ.setMic(true)};
+const screen=()=>{if(!VZ.scr)return;const[w,f]=Q[P.scr];VZ.scr.getVideoTracks()[0].applyConstraints({width:{max:w},frameRate:{max:f}}).catch(()=>0);Object.values(VZ.pc).forEach(VZ.br)};
+VZ.br=pe=>{try{const s=pe.vt.sender,p=s.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];p.encodings[0].maxBitrate=Math.round(Q[P.scr][2]*fator);s.setParameters(p).catch(()=>0)}catch(e){}};
+VZ.share=async()=>{await share();screen()};
+/* saída de áudio */
+setInterval(()=>{for(const u in VZ.pc){const a=VZ.pc[u].au;if(a&&a.setSinkId&&a.sinkId!==P.out)a.setSinkId(P.out).catch(()=>0)}ui()},1000);
+/* qualidade + bitrate adaptativo */
+const ant={};setInterval(async()=>{if(!VZ.sala)return;let rtt=0,perda=0,n=0;if(window.VEU_SFU)return;
+ for(const u in VZ.pc){try{(await VZ.pc[u].pc.getStats()).forEach(r=>{if(r.type==='candidate-pair'&&r.nominated&&r.currentRoundTripTime!=null)rtt=Math.max(rtt,r.currentRoundTripTime*1000);
+  if(r.type==='inbound-rtp'&&r.kind==='audio'){const k=u+r.ssrc,a=ant[k]||{l:r.packetsLost,r:r.packetsReceived},l=r.packetsLost-a.l,t=l+r.packetsReceived-a.r;if(t>0)perda=Math.max(perda,l/t*100);ant[k]={l:r.packetsLost,r:r.packetsReceived}}});n++}catch(e){}}
+ const f=perda>8||rtt>400?.4:perda>3||rtt>250?.7:1;if(f!==fator){fator=f;Object.values(VZ.pc).forEach(VZ.br)}
+ info=n?`Conexão ${f===1?'boa':f===.7?'instável':'ruim'}: ${Math.round(rtt)} ms, ${Math.max(0,perda).toFixed(1)}% de perda`:'Sem outros participantes';const e=document.getElementById('va-q');if(e)e.textContent=info},3000);
+/* painel */
+const st=document.createElement('style');st.textContent='#va-b,#va{position:fixed;right:12px;z-index:9999;background:var(--panel);color:var(--txt);border:1px solid var(--gold)}#va-b{bottom:calc(140px + env(safe-area-inset-bottom,0px));border-radius:24px;padding:10px 14px}#va{bottom:calc(190px + env(safe-area-inset-bottom,0px));width:min(300px,calc(100vw - 24px));max-height:60vh;overflow:auto;padding:12px;border-radius:10px}#va label{display:block;margin:8px 0}#va select,#va input[type=range]{width:100%}';document.head.append(st);
+const B=document.createElement('button');B.id='va-b';B.textContent='🎚 Áudio';B.hidden=true;
+const D=document.createElement('div');D.id='va';D.hidden=true;
+const ck=(k,t)=>`<label><input type="checkbox" data-k="${k}" ${P[k]?'checked':''}> ${t}</label>`;
+D.innerHTML=`<label>Microfone<select data-k="in"></select></label><label>Saída de som<select data-k="out"></select></label>${ck('ec','Cancelar eco')}${ck('ns','Suprimir ruído de fundo')}${ck('ag','Ganho automático')}<label>Sensibilidade (0 = sempre aberto; maior corta mais)<input type="range" min="0" max="30" data-k="gate" value="${P.gate}"></label><label>Qualidade da tela<select data-k="scr"><option value="n">Nítida (1080p, 15 fps)</option><option value="f">Fluida (720p, 30 fps)</option><option value="e">Econômica (720p, 8 fps)</option></select></label><small id="va-q"></small>`;
+D.querySelector('[data-k=scr]').value=P.scr;
+async function list(){const l=await navigator.mediaDevices?.enumerateDevices?.()||[];for(const[k,t]of[['in','audioinput'],['out','audiooutput']]){const s=D.querySelector(`[data-k=${k}]`);s.replaceChildren(new Option('Padrão do sistema',''),...l.filter(d=>d.kind===t&&d.deviceId&&d.deviceId!=='default').map((d,i)=>new Option(d.label||'Dispositivo '+(i+1),d.deviceId)));s.value=P[k]}
+ if(!HTMLMediaElement.prototype.setSinkId){const s=D.querySelector('[data-k=out]');s.disabled=true;s.options[0].text='Este navegador não permite escolher'}}
+D.onchange=e=>{const k=e.target.dataset.k;P[k]=e.target.type==='checkbox'?e.target.checked:k==='gate'?+e.target.value:e.target.value;save();if(k==='scr')screen();else if(k!=='out')mic()};
+B.onclick=()=>{D.hidden=!D.hidden;if(!D.hidden)list()};
+function ui(){B.hidden=!VZ.sala;if(!VZ.sala)D.hidden=true}
+navigator.mediaDevices?.addEventListener?.('devicechange',list);
+document.body.append(B,D)})();
+</script>
+<script>
+/* ===== Voz via LiveKit (SFU). Mude para true depois de publicar a função 'voz' ===== */
+window.VEU_SFU=false;
+(()=>{if(!window.VEU_SFU||typeof VZ==='undefined')return;
+let room=null,busy=false,html='';
+const sent={};
+const call=async body=>{const{data,error}=await MZ.s.functions.invoke('voz',{body:{mesa:MZ.m.id,sala:VZ.sala,...body}});if(error||data?.error)throw Error(data?.error||'Falha no servidor de voz');return data};
+const lib=()=>window.LivekitClient?Promise.resolve():new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/livekit-client@2.15.6/dist/livekit-client.umd.min.js';t.onload=ok;t.onerror=()=>{t.remove();no(Error('Não foi possível carregar o LiveKit'))};document.head.append(t)});
+const entry=u=>VZ.pc[u]||(VZ.pc[u]={u,au:null,vs:null,gone:0,t0:Date.now(),pc:{connectionState:'connected',close(){},restartIce(){},getStats:async()=>new Map()}});
+VZ.dial=()=>{};VZ.feed=()=>{};VZ.br=()=>{};
+const drop1=VZ.drop1;VZ.drop1=u=>{if(!room?.remoteParticipants.has(u))drop1(u)};
+async function connect(sala){await lib();const L=LivekitClient,{url,token}=await call({acao:'token'});if(VZ.sala!==sala)return;
+ const r=room=new L.Room({dynacast:true,stopLocalTrackOnUnpublish:false}),E=L.RoomEvent;
+ r.on(E.TrackSubscribed,(t,pub,p)=>{const u=p.identity,e=entry(u),s=new MediaStream([t.mediaStreamTrack]);
+  if(t.kind==='audio'){const a=e.au=t.attach();a.volume=VZ.vol[u]??1;a.muted=VZ.deaf;VZ.tap(u,s)}else e.vs=s;VZ.eye();VZ.ui()})
+ .on(E.TrackUnsubscribed,(t,pub,p)=>{t.detach();const e=VZ.pc[p.identity];if(e){if(t.kind==='audio')e.au=null;else e.vs=null}VZ.eye()})
+ .on(E.ParticipantDisconnected,p=>drop1(p.identity))
+ .on(E.ConnectionQualityChanged,(q,p)=>{const e=document.getElementById('va-q');if(e&&p===r.localParticipant)e.textContent='Conexão: '+({excellent:'ótima',good:'boa',poor:'ruim',lost:'perdida'}[q]||'verificando')})
+ .on(E.Reconnecting,()=>toast('Reconectando a voz…')).on(E.Reconnected,()=>toast('Voz reconectada.'))
+ .on(E.Disconnected,()=>{if(room!==r)return;room=null;VZ.leave();toast('Você saiu da sala: removido, conexão perdida ou aberta em outro aparelho.')});
+ await r.connect(url,token);if(room!==r)return r.disconnect();r.startAudio().catch(()=>0)}
+/* mantém o que é publicado igual ao microfone e à tela atuais */
+setInterval(async()=>{const r=room;if(!r||r.state!=='connected'||busy)return;busy=true;const lp=r.localParticipant,pf=VZ.pf(VZ.id());
+ for(const[src,t]of[['microphone',pf.falar!==false&&VZ.out()],['screen_share',pf.tela!==false&&VZ.scr?.getVideoTracks()[0]]]){try{
+  const cur=lp.getTrackPublication(src)?.track;if(cur&&cur.mediaStreamTrack===t)continue;if(cur)await lp.unpublishTrack(cur,false);
+  if(t){await lp.publishTrack(t,{source:src});sent[src]=t}}catch(e){console.error('voz',src,e)}}
+ busy=false},700);
+const join=VZ.join,leave=VZ.leave;
+VZ.join=async id=>{if(VZ.sala===id)return;await join(id);if(VZ.sala!==id)return;try{await connect(id)}catch(e){console.error(e);toast(e.message);VZ.leave()}};
+VZ.leave=(...a)=>{const r=room;room=null;if(r)r.disconnect(false);leave(...a)};
+/* moderação: o servidor confere o papel de quem pede */
+const act=async(acao,alvo)=>{try{await call({acao,alvo});await VZ.rl();VZ.ui()}catch(e){toast(e.message)}};
+VZ.perm=(u,k)=>act(k,u);
+const adm=VZ.adm;VZ.adm=(tipo,alvo)=>tipo==='expulsar'?act('expulsar',alvo):adm(tipo,alvo);
+const box=document.createElement('div');box.onclick=e=>{const d=e.target.dataset;if(d.a)act(d.a,d.u)};
+setInterval(()=>{const host=document.getElementById('va');if(!host)return;if(box.parentNode!==host)host.append(box);
+ const gm=MZ.gm?.(),mod=VZ.sala&&(gm||VZ.pm[VZ.id()]?.moderador);let h='';
+ if(mod)for(const u in VZ.pr){if(u===VZ.id()||VZ.pr[u].s!==VZ.sala)continue;const p=VZ.pf(u),b=(a,t)=>`<button class="b o" data-a="${a}" data-u="${esc(u)}">${t}</button> `;
+  h+=`<p>${esc(VZ.nameOf(u))}<br>${b('falar',p.falar===false?'Liberar microfone':'Silenciar')}${b('tela',p.tela===false?'Liberar tela':'Bloquear tela')}${b('expulsar','Remover')}${gm?b('moderador',p.moderador?'Tirar moderador':'Tornar moderador'):''}</p>`}
+ if(h!==html)box.innerHTML=html=h},1000)})();
+</script>
+<script>
+/* ===== Sala de chamada da campanha: só interface, usa VZ (voz/tela) e MZ (mesa) ===== */
+(()=>{if(typeof VZ==='undefined'||typeof MZ==='undefined')return;
+document.head.insertAdjacentHTML('beforeend',`<style>
+#vc{container-type:inline-size}
+.vcf{border:1px solid var(--gold);outline:1px solid #7a5c2e66;outline-offset:-5px;border-radius:6px;background:linear-gradient(160deg,#211914,#110d0c);color:#eadfca;padding:12px;margin-bottom:10px}
+#vc h2,#vc h3{font-family:Georgia,serif;margin:0 0 6px}
+.vch{display:flex;gap:12px;align-items:center;background-size:cover;background-position:center}
+.vcs{width:56px;height:64px;flex:none;object-fit:cover;display:grid;place-items:center;background:#3a1517;font:24px Georgia;clip-path:polygon(0 0,100% 0,100% 70%,50% 100%,0 70%)}
+.vcg{display:grid;gap:10px;grid-template-areas:"m" "l"}.vcg>aside{grid-area:l}.vcg>main{grid-area:m;min-width:0}
+@container(min-width:720px){.vcg{grid-template-columns:260px 1fr;grid-template-areas:"l m"}.vcg.cine{grid-template-columns:1fr;grid-template-areas:"m" "l"}}
+.vcr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid #ffffff14}.vcr>span:first-child{flex:1;min-width:110px}.vcr small{display:block;opacity:.65}
+#vct{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.vct{text-align:center;padding:12px 6px;background:#1b1513;border:1px solid #7a5c2e88;border-radius:6px;animation:vcin .25s;overflow-wrap:anywhere}
+.vct small{display:block;opacity:.7}
+.vcav{width:72px;height:72px;margin:0 auto 6px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#33201c;font:26px Georgia;border:2px solid #7a5c2e;transition:box-shadow .2s,border-color .2s}
+.vct.gm{border-color:var(--gold);box-shadow:inset 0 0 18px #c9a22733}.vct.gm .vcav{border-width:4px;border-color:var(--gold)}
+.vct.on .vcav{border-color:#69d68a;box-shadow:0 0 0 4px #69d68a55;animation:vcfala 1s infinite alternate}
+#vcv video{width:100%;max-height:60vh;background:#000;display:block;transition:max-height .25s}#vcv.mini video{max-height:22vh}#vcv{animation:vcin .3s}#vcv:fullscreen video{max-height:92vh}
+#vcb{position:sticky;bottom:8px;z-index:20;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px}#vcb button{min-height:44px}
+@media(max-width:760px){#vcb{bottom:calc(62px + env(safe-area-inset-bottom,0px))}}
+body.vcall #vz,body.vcall #va-b{display:none!important}
+@keyframes vcin{from{opacity:0;transform:scale(.96)}}@keyframes vcfala{to{box-shadow:0 0 0 8px #69d68a22}}
+@media(prefers-reduced-motion:reduce){#vc *{animation:none!important;transition:none!important}}
+</style>`);
+let small=false,cine=false;
+const put=(e,h)=>{if(e&&e._h!==h)e.innerHTML=e._h=h};
+const ok=s=>/^(data:image|https?:)/.test(s||'');
+const av=(src,n,cls)=>ok(src)?`<img class="${cls}" src="${esc(src)}" alt="">`:`<div class="${cls}">${esc((n||'?')[0].toUpperCase())}</div>`;
+const info=u=>{const m=MZ.mem.find(x=>x.user_id===u)||{},f=MZ.fc.find(x=>x.user_id===u),c=f?.dados?.c||{};
+ return{gm:m.papel==='mestre',player:VZ.nameOf(u),char:f?.nome,ret:c.ret,cls:[c.classe,f&&c.classe?'NEX '+(c.nex??5)+'%':''].filter(Boolean).join(', ')}};
+const conn=u=>{if(u===VZ.id())return VZ.ch?'🟢 Conectado':'🔴 Sem servidor';const s=VZ.pc[u]?.pc.connectionState;return s==='connected'?'🟢 Conectado':/failed|disconnected/.test(s)?'🔴 Reconectando':'🟡 Conectando'};
+const icons=(u,p)=>(p.m&&VZ.pf(u).falar!==false?'🎙':'🔇')+(p.d?' 🔈':'')+(p.h?' 🖥':'');
+const skel=()=>`<div id="vc"><div id="vch" class="vcf vch"></div><div class="vcg"><aside><div id="vcl" class="vcf"></div>
+<details class="vcf"><summary>Criar sala e conexão</summary><p><input id="vzn2" maxlength="40" placeholder="Nome da nova sala"> <button class="b" onclick="VZ.mk($('#vzn2').value)">Criar sala</button></p><p><small>Servidor TURN (opcional, JSON)</small><textarea id="vzice">${esc(localStorage.getItem('veu_ice')||'')}</textarea><button class="b o" onclick="try{const v=$('#vzice').value.trim();v&&JSON.parse(v);v?localStorage.setItem('veu_ice',v):localStorage.removeItem('veu_ice');toast('Conexão salva.')}catch(e){toast('JSON inválido.')}">Salvar conexão</button></p></details></aside>
+<main><div id="vcv" class="vcf" hidden><video autoplay playsinline muted></video><div id="vcvb" class="chips"></div></div><div class="vcf"><h3 id="vcn"></h3><div id="vct"></div></div></main></div><div id="vcb" class="vcf"></div></div>`;
+function paint(){
+ const host=$('#zr'),vis=tab==='mesas'&&MZ.v==='room'&&MZ.t==='voz'&&host&&MZ.m;
+ document.body.classList.toggle('vcall',!!(vis&&$('#vc')));
+ if(!vis||VZ.dg)return;
+ if(VZ.err){put(host,`<div class="card"><h2>Sala de voz</h2><p>${esc(VZ.err)}</p></div>`);return}
+ if(!$('#vc')){host._h=null;host.innerHTML=skel();document.body.classList.add('vcall')}
+ const M=MZ.m,me=VZ.id(),isgm=MZ.gm(),sala=VZ.salas.find(s=>s.id===VZ.sala),pr=Object.entries(VZ.pr),here=sala?pr.filter(([,p])=>p.s===sala.id):[],gm=MZ.mem.find(x=>x.papel==='mestre');
+ const h=$('#vch');h.style.backgroundImage=ok(M.capa)?`linear-gradient(90deg,#110d0cf2,#110d0ca6),url("${M.capa.replace(/["\\\n]/g,'')}")`:'';
+ put(h,`${av(M.capa,M.nome,'vcs')}<div><h2>${esc(M.nome)}</h2>Mestre: ${esc(gm?VZ.nameOf(gm.user_id):'não definido')}<br><small>${sala?esc(sala.nome)+', '+here.length+' na chamada. '+esc(VZ.cs||''):pr.filter(([,p])=>p.s).length+' em chamada. Você está fora.'}</small></div>`);
+ const members=MZ.mem.filter(m=>m.status!=='pendente').sort((a,b)=>(b.papel==='mestre')-(a.papel==='mestre'));
+ put($('#vcl'),`<h3>Canais de voz</h3>${VZ.salas.map(s=>`<div class="vcr"><span>${esc(s.nome)}<small>${pr.filter(([,p])=>p.s===s.id).length} conectado(s)</small></span>${VZ.sala===s.id?'<b>Você está aqui</b>':`<button class="b" onclick="VZ.join('${s.id}')">Entrar</button>`}${isgm||s.criada_por===me?`<button class="x" title="Excluir sala" onclick="VZ.delSala('${s.id}')">✕</button>`:''}</div>`).join('')||'<p>Nenhum canal criado.</p>'}
+ <h3 style="margin-top:12px">Participantes</h3>${members.map(m=>{const u=m.user_id,p=VZ.pr[u],i=info(u),f=VZ.pf(u),inn=sala&&p?.s===sala.id,other=VZ.salas.find(s=>s.id===p?.s);
+  return`<div class="vcr"><span>${i.gm?'👑 ':''}${esc(i.char||i.player)}<small>${i.char?esc(i.player)+', ':''}${inn?icons(u,p)+' na chamada':other?'em '+esc(other.nome):MZ.on.includes(u)?'online na mesa':'offline'}</small></span>${inn&&u!==me?`<input type="range" aria-label="Volume" style="width:70px;padding:0" value="${Math.round((VZ.vol[u]??1)*100)}" onpointerdown="VZ.dg=1" onpointerup="VZ.dg=0" onpointercancel="VZ.dg=0" oninput="VZ.setVol('${u}',this.value)">${VZ.scr?`<button class="x" title="Passar a tela" onclick="VZ.pass('${u}')">↪</button>`:''}${isgm?`<button class="x" title="Permitir ou bloquear microfone" onclick="VZ.perm('${u}','falar')">${f.falar===false?'🔇':'🎤'}</button><button class="x" title="Permitir ou bloquear tela" style="opacity:${f.tela===false?.35:1}" onclick="VZ.perm('${u}','tela')">🖥</button><button class="x" title="Remover da sala" onclick="VZ.kick('${u}')">⛔</button>`:''}`:''}</div>`}).join('')}`);
+ /* participantes: atualização por pessoa, para animar só quem entra */
+ $('#vcn').textContent=sala?sala.nome:'Entre em um canal para participar';
+ const grid=$('#vct'),ids=new Set(here.map(([u])=>u));[...grid.children].forEach(e=>{if(!ids.has(e.dataset.u))e.remove()});
+ here.sort(([a],[b])=>info(b).gm-info(a).gm).forEach(([u,p])=>{let e=document.getElementById('vzp-'+u);const i=info(u);
+  if(!e||e.parentNode!==grid){e=document.createElement('div');e.id='vzp-'+u;e.dataset.u=u;grid.append(e)}
+  e.classList.add('vct');e.classList.toggle('gm',i.gm);e.classList.toggle('on',!!VZ.sp[u]);
+  put(e,`${av(i.ret,i.char||i.player,'vcav')}<b>${i.gm?'👑 ':''}${esc(i.char||i.player)}</b><small>${esc(i.player)}${u===me?' (você)':''}${i.gm?', Mestre':''}</small>${i.cls?`<small>${esc(i.cls)}</small>`:''}<small>${icons(u,p)} ${conn(u)}</small>`)});
+ /* transmissão */
+ const box=$('#vcv'),v=box.querySelector('video'),src=$('#vzvid')?.srcObject||null,show=!!(sala&&VZ.view&&src);box.hidden=!show;
+ if(v.srcObject!==(show?src:null)){v.srcObject=show?src:null;if(show)v.play().catch(()=>0)}
+ box.classList.toggle('mini',small);$('.vcg').classList.toggle('cine',show&&cine);
+ put($('#vcvb'),show?`<b style="width:100%">${VZ.view===me?'Você está compartilhando':esc(VZ.nameOf(VZ.view))+' está compartilhando'}</b>${here.filter(([,p])=>p.h).length>1?here.filter(([,p])=>p.h).map(([u])=>`<button class="chip ${u===VZ.view?'on':''}" data-tela="${u}">Tela de ${esc(VZ.nameOf(u))}</button>`).join(''):''}<button class="chip" data-a="small">${small?'Expandir':'Reduzir'}</button><button class="chip" data-a="cine">${cine?'Sair da visão ampliada':'Ampliar'}</button><button class="chip" data-a="full">Tela cheia</button>`:'');
+ put($('#vcb'),sala?`<button class="chip ${VZ.mic?'on':''}" onclick="VZ.setMic(!VZ.mic)">${VZ.mic?'🎙 Desativar microfone':'🔇 Ativar microfone'}</button><button class="chip" onclick="VZ.setDeaf()">${VZ.deaf?'🔈 Ativar áudio':'🔊 Desativar áudio'}</button><button class="chip" onclick="document.getElementById('va-b')?.click()">⚙ Configurar áudio</button><button class="chip ${VZ.scr?'on':''}" onclick="VZ.share()">${VZ.scr?'⏹ Parar tela':'🖥 Compartilhar tela'}</button><button class="chip" onclick="VZ.img()">📎 Enviar arquivo</button>${isgm?`<button class="chip" onclick="VZ.adm('mudo')">Silenciar todos</button>`:''}<button class="b" onclick="VZ.leave()">Sair da chamada</button>`:VZ.salas[0]?`<button class="b" onclick="VZ.join('${VZ.salas[0].id}')">Entrar na chamada</button>`:'<span>Crie um canal para começar.</span>')}
+document.addEventListener('click',e=>{const b=e.target.closest('#vcvb button');if(!b)return;const{a,tela}=b.dataset;
+ if(tela){const s=document.querySelector('#vzv select');if(s){s.value=tela;s.onchange()}}
+ if(a==='small')small=!small;if(a==='cine')cine=!cine;
+ if(a==='full'){const el=$('#vcv'),v=el.querySelector('video');el.requestFullscreen?el.requestFullscreen():v.webkitEnterFullscreen?.()}
+ paint()});
+VZ.ui=paint;
+const draw=MZ.draw;MZ.draw=function(){if(MZ.t!=='voz'){document.body.classList.remove('vcall');return draw.apply(this,arguments)}VZ.ensure();paint()};
+setInterval(paint,700)})();
+</script>
+<script>
+/* ===== Centro de sessão v2: modos, chat, ferramentas, mestre, teste de mic, atalhos ===== */
+(()=>{if(typeof VZ==='undefined'||typeof MZ==='undefined')return;
+document.head.insertAdjacentHTML('beforeend',`<style>
+#vc main{display:flex;flex-direction:column}#vcx{grid-area:x}.vcg{grid-template-areas:"m" "x" "l"!important}
+@container(min-width:720px){.vcg{grid-template-columns:240px minmax(0,1fr)!important;grid-template-areas:"l m" "l x"!important}.vcg.cine,.vcg.fechado{grid-template-columns:1fr!important;grid-template-areas:"m" "x"!important}.vcg.fechado>aside,.vcg.cine>aside{display:none}}
+@container(min-width:1050px){.vcg{grid-template-columns:240px minmax(0,1fr) 270px!important;grid-template-areas:"l m x"!important}.vcg.fechado{grid-template-columns:minmax(0,1fr) 270px!important;grid-template-areas:"m x"!important}.vcg.cine{grid-template-columns:1fr!important;grid-template-areas:"m" "x"!important}}
+.vct{border-radius:10px}.vct.on{box-shadow:0 0 18px #e0b45a88;border-color:#e0b45a}
+#vc[data-modo=tela] #vct{display:flex;overflow-x:auto}#vc[data-modo=tela] #vct>*{flex:0 0 130px}#vc[data-modo=tela] main>div:last-child{order:-1}
+#vc[data-modo=galeria] #vcv,#vc[data-modo=pessoas] #vcv,#vc[data-modo=foco] #vcv{display:none}
+#vc[data-modo=galeria] .vcav{width:100%;height:auto;aspect-ratio:4/3;border-radius:8px}
+#vc[data-modo=pessoas] .vct{display:flex;gap:10px;align-items:center;text-align:left;flex-wrap:wrap}#vc[data-modo=pessoas] #vct{grid-template-columns:1fr}#vc[data-modo=pessoas] .vcav{margin:0;width:52px;height:52px}
+#vc[data-modo=foco] .vct:not(.foco){display:none}#vc[data-modo=foco] #vct{grid-template-columns:1fr}#vc[data-modo=foco] .vcav{width:180px;height:180px}
+#vc[data-modo=compacto] .vcg{display:none}
+#vcm{max-height:320px;overflow:auto;overflow-wrap:anywhere}#vcm img{max-width:100%;border-radius:6px}
+#vcb .chip,#vcb .b{border-radius:28px;min-width:56px;min-height:52px}#vcb .b[onclick="VZ.leave()"]{background:#a3262a}
+#vcbar{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}#vcbar>*{flex:none;min-height:40px}
+@media(max-width:760px){#vct{grid-template-columns:1fr 1fr}#vc[data-modo=auto] .vct.gm,#vc[data-modo=galeria] .vct.gm{grid-column:1/-1}}
+</style>`);
+let modo='auto',aba='',lado=true,testando=false,foco='';
+const K=Object.assign({mic:'m',audio:'d',tela:'s',cheia:'f'},JSON.parse(localStorage.getItem('veu_keys')||'{}'));
+const put=(e,h)=>{if(e&&e._h!==h)e.innerHTML=e._h=h};
+const base=()=>MZ.s.storage.from('mesas').getPublicUrl('').data.publicUrl;
+const texto=t=>String(t||'').split(/(https?:\/\/[^\s]+)/).map((p,i)=>{if(!(i%2))return esc(p);const a=`<a href="${esc(p)}" target="_blank" rel="noopener noreferrer">`;return p.startsWith(base())&&/\.(png|jpe?g|gif|webp)$/i.test(p)?`${a}<img src="${esc(p)}" alt="Imagem enviada"></a>`:`${a}${esc(p)}</a>`}).join('');
+function monta(){
+ $('#vch').insertAdjacentHTML('afterend',`<div id="vcbar" class="chips">${[['auto','Automático'],['pessoas','Participantes'],['tela','Tela'],['galeria','Galeria'],['foco','Foco'],['compacto','Compacto']].map(([v,n])=>`<button class="chip" data-modo="${v}">${n}</button>`).join('')}<button class="chip" data-v="lado">Painel lateral</button><button class="chip" data-v="full">Tela cheia</button><button class="chip" data-v="convite">Copiar convite</button></div>`);
+ $('.vcg').insertAdjacentHTML('beforeend',`<section id="vcx"><div class="vcf"><h3>Chat da mesa</h3><div id="vcm"></div><p id="vcin"><input id="vct-in" maxlength="1000" placeholder="Mensagem ou link"><button class="b" data-v="enviar">Enviar</button> <button class="b o" data-v="imagem">Enviar imagem</button></p></div>
+ <div class="vcf"><h3>Ferramentas da campanha</h3><div class="chips">${[['fichas','Fichas'],['inv','Inventário'],['dados','Dados'],['ini','Iniciativa'],['info','Aventura']].map(([v,n])=>`<button class="chip" data-aba="${v}">${n}</button>`).join('')}<button class="chip" data-ir="mapa">Mapa</button>${MZ.gm()?'<button class="chip" data-ir="mestre">Notas do mestre</button>':''}</div><div id="vcd"></div><p id="vcini" hidden><input id="vci" type="number" placeholder="Seu resultado"><button class="b" data-v="ini">Registrar iniciativa</button></p></div>
+ <details class="vcf"><summary>Áudio, tela e atalhos</summary><p><button class="b o" data-v="teste">Testar microfone</button> <meter id="vcmt" max="80" value="0"></meter></p><p>Qualidade da tela <select id="vcq"><option value="n">Nítida</option><option value="f">Fluida</option><option value="e">Econômica</option></select></p><p><small id="vcst"></small></p>${Object.entries({mic:'Microfone',audio:'Áudio',tela:'Compartilhar',cheia:'Tela cheia'}).map(([k,n])=>`<label>${n} <input data-k="${k}" maxlength="1" value="${esc(K[k])}" style="width:48px"></label>`).join('')}</details></section>`);
+ $('#vcl').insertAdjacentHTML('afterend','<div id="vcgm" class="vcf" hidden></div>');
+ const q=document.querySelector('#va [data-k=scr]');if(q)$('#vcq').value=q.value}
+function extra(){
+ const c=$('#vc');if(!c||!document.body.classList.contains('vcall')||!MZ.m)return;if(!$('#vcbar'))monta();
+ const tem=!!(VZ.view&&VZ.sala);c.dataset.modo=modo==='auto'&&tem?'tela':modo;
+ $('.vcg').classList.toggle('fechado',!lado);
+ c.querySelectorAll('[data-modo].chip').forEach(b=>b.classList.toggle('on',b.dataset.modo===modo));
+ const tiles=[...$('#vct').children],f=tiles.find(e=>VZ.sp[e.dataset.u]);if(f)foco=f.dataset.u;
+ const alvo=tiles.find(e=>e.dataset.u===foco)||tiles[0];tiles.forEach(e=>e.classList.toggle('foco',e===alvo));
+ const m=$('#vcm'),h=MZ.msgs.slice(-60).map(g=>`<p><b>${esc(g.autor)}${g.privada?' 🔒':''}</b> <small>${new Date(g.criada).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</small><br>${g.rolagem?`${esc(g.rolagem.f)}: <b>${esc(g.rolagem.t)}</b>`:texto(g.texto)}</p>`).join('')||'<p>Nenhuma mensagem ainda.</p>';
+ if(m._h!==h){put(m,h);m.scrollTop=m.scrollHeight}
+ $('#vcin').hidden=MZ.me().papel==='espectador';
+ const mine=MZ.fc.find(x=>x.user_id===MZ.u.id),ficha=MZ.gm()?MZ.fc:mine?[mine]:[];let d='';
+ if(aba==='fichas')d=ficha.map(x=>{const k=x.dados.c;return`<p><b>${esc(x.nome)}</b><br>${esc(k.classe||'')} NEX ${k.nex??5}%<br>${['pv','pe','san'].filter(a=>k[a]).map(a=>`${a.toUpperCase()} ${k[a][0]}/${k[a][1]}`).join(', ')}</p>`}).join('')+'<button class="b o" data-ir="fichas">Abrir aba Fichas</button>';
+ if(aba==='inv')d=ficha.map(x=>`<p><b>${esc(x.nome)}</b><br>${Object.values(x.dados.items||{}).map(i=>esc(i.nome||i.name||i.n||'Item')+(i.qtd>1?' ×'+(+i.qtd):'')).join('<br>')||'Inventário vazio.'}</p>`).join('');
+ if(aba==='dados')d=[4,6,8,10,12,20,100].map(s=>`<button class="chip" data-dado="${s}">d${s}</button>`).join('');
+ if(aba==='ini'){const u={};MZ.msgs.filter(g=>g.rolagem?.f==='Iniciativa'&&Date.now()-new Date(g.criada)<216e5).forEach(g=>u[g.autor]=+g.rolagem.t);d=Object.entries(u).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<p>${v}: ${esc(n)}</p>`).join('')||'<p>Ninguém registrou iniciativa nas últimas 6 horas.</p>'}
+ if(aba==='info')d=`<p>${esc(MZ.m.descr||'A campanha ainda não tem descrição.')}</p><p><small>${esc(MZ.m.sistema)}</small></p>`;
+ if(aba&&!d)d='<p>Nenhuma ficha foi levada para esta mesa.</p>';
+ put($('#vcd'),d);$('#vcini').hidden=aba!=='ini';
+ $('#vcst').textContent=document.getElementById('va-q')?.textContent||'';
+ const g=$('#vcgm');g.hidden=!MZ.gm();
+ if(MZ.gm())put(g,`<h3>Painel do mestre</h3><p><button class="b o" onclick="VZ.adm('mudo')" ${VZ.sala?'':'disabled'}>Silenciar todos</button> <button class="b o" data-v="telas">Bloquear telas</button> <button class="b" data-v="fim">Encerrar chamada</button></p><small>Silenciar, permissões e remoção por pessoa ficam na lista de participantes.</small>`);
+ if(!testando&&$('#vcmt'))$('#vcmt').value=0}
+async function testar(){if(testando)return;testando=true;let s,ac;
+ try{const id=JSON.parse(localStorage.getItem('veu_audio')||'{}').in;s=await navigator.mediaDevices.getUserMedia({audio:id?{deviceId:id}:true});ac=new AudioContext();await ac.resume();const an=ac.createAnalyser(),b=new Uint8Array(an.fftSize=512);ac.createMediaStreamSource(s).connect(an);toast('Fale agora. Teste de 8 segundos.');
+  const t=setInterval(()=>{an.getByteTimeDomainData(b);const e=$('#vcmt');if(e)e.value=Math.max(...b.map(v=>Math.abs(v-128)))},80);await new Promise(r=>setTimeout(r,8000));clearInterval(t)}
+ catch(e){toast('Não foi possível testar o microfone. Verifique a permissão.')}
+ s?.getTracks().forEach(t=>t.stop());ac?.close();testando=false}
+function cheia(e){if(!e)return;if(document.fullscreenElement)document.exitFullscreen();else e.requestFullscreen?e.requestFullscreen():toast('Este aparelho não permite tela cheia aqui.')}
+const enviar=()=>{const i=$('#vct-in'),t=i.value.trim();if(t){i.value='';MZ.ins({texto:t})}};
+function imagem(){const i=document.createElement('input');i.type='file';i.accept='image/png,image/jpeg,image/gif,image/webp';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>5e6)return toast('Imagem acima de 5 MB.');const p=MZ.m.id+'/chat-'+Date.now()+'.'+f.type.split('/')[1],{error}=await MZ.s.storage.from('mesas').upload(p,f);if(error)return toast(error.message);MZ.ins({texto:MZ.s.storage.from('mesas').getPublicUrl(p).data.publicUrl})};i.click()}
+function fim(){ask('Remover todos da chamada, em todos os canais?',async()=>{for(const u in VZ.pr){const p=VZ.pr[u];if(u!==VZ.id()&&p.s){const{error}=await MZ.s.from('voz_cmds').insert({mesa_id:MZ.m.id,sala:p.s,tipo:'expulsar',alvo:u});if(error)return toast(error.message)}}VZ.leave();toast('Chamada encerrada.')},'Encerrar')}
+document.addEventListener('click',e=>{const b=e.target.closest('#vc button');if(!b)return;const{modo:md,v,aba:a,ir,dado}=b.dataset;
+ if(md){modo=md;if(md==='compacto')toast('Modo compacto. Ao trocar de aba, o mini-player acompanha você.')}
+ if(a)aba=aba===a?'':a;if(ir)return MZ.go(ir);
+ if(dado){const r=roll(1,+dado)[0];MZ.ins({rolagem:{f:'1d'+dado,t:r,d:'['+r+']'}})}
+ if(v==='lado')lado=!lado;if(v==='full')cheia($('#vc'));
+ if(v==='convite')MZ.cc(location.href.split('#')[0]+'#mesa='+MZ.m.codigo);
+ if(v==='enviar')enviar();if(v==='imagem')imagem();if(v==='teste')testar();if(v==='fim')fim();
+ if(v==='telas')for(const u in VZ.pr)if(u!==VZ.id()&&VZ.pf(u).tela!==false&&VZ.pr[u].s)VZ.perm(u,'tela');
+ if(v==='ini'){const n=$('#vci').value;if(n!==''){MZ.ins({rolagem:{f:'Iniciativa',t:+n,d:'informado'}});$('#vci').value=''}}
+ extra()});
+document.addEventListener('change',e=>{if(e.target.id==='vcq'){const q=document.querySelector('#va [data-k=scr]');if(q){q.value=e.target.value;q.dispatchEvent(new Event('change',{bubbles:true}))}}
+ const k=e.target.closest('#vc [data-k]')?.dataset.k;if(k){K[k]=e.target.value.toLowerCase();localStorage.setItem('veu_keys',JSON.stringify(K))}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='vct-in')return enviar();
+ if(!VZ.sala||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select,[contenteditable]'))return;const k=e.key.toLowerCase();
+ if(k===K.mic)VZ.setMic(!VZ.mic);else if(k===K.audio)VZ.setDeaf();else if(k===K.tela)VZ.share();else if(k===K.cheia&&$('#vc'))cheia($('#vc'))});
+setInterval(extra,500)})();
+</script>
+<script>
+/* ===== Comunicação dentro das campanhas: liga a campanha a uma mesa online e usa a voz existente (MZ + VZ) ===== */
+(()=>{if(typeof VZ==='undefined'||typeof MZ==='undefined')return;
+document.head.insertAdjacentHTML('beforeend',`<style>#cvz button{min-height:44px}#cvz .cvr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}#cvz .cvr>span{flex:1;min-width:140px}#cvz small{display:block;color:var(--mute)}</style>`);
+let busy=false,failed='',msg='';
+const camp=()=>{try{if(tab==='home'&&HV.v==='c')return vK0(HV.id);if(tab==='rpgs'&&XS.mod==='camps')return cg()}catch(e){}return null};
+const keep=()=>{save();xsave()};
+const mine=id=>(MZ.L||[]).find(x=>x.mesas.id===id);
+const sys=k=>{const s=k.system_id||k.sys||'op1';return(SYSD[s]||{}).n||s};
+const btn=(a,t,extra='',o='')=>`<button class="b ${o}" data-cv="${a}" ${extra}>${t}</button>`;
+async function load(id){if(busy||failed===id)return;busy=true;
+ try{MZ.leave();await MZ.open(id);if(!MZ.m||MZ.m.id!==id){failed=id;msg=MZ.er||'Não foi possível abrir a mesa.'}}catch(e){failed=id;msg=e.message}busy=false;paint()}
+function body(k){
+ if(!MZ.s)return'<p>Sem conexão com o servidor de voz. Verifique a internet e recarregue.</p>';
+ if(!MZ.u)return'<p>Entre na sua conta para usar a chamada.</p>'+btn('login','📞 Entrar na chamada');
+ const x=k.mesa&&mine(k.mesa);
+ if(!x||x.status!=='ativo'){
+  if(x)return'<p>Aguardando o mestre aprovar sua entrada.</p>'+btn('reload','Atualizar');
+  const L=(MZ.L||[]).filter(y=>y.status==='ativo');
+  return`<p>Esta campanha ainda não está conectada à chamada.</p><p>${btn('create','📞 Ativar chamada (sou o mestre)')}</p>
+  <label>Sou jogador: código enviado pelo mestre</label><input id="cv-code" maxlength="40"><label>Senha (se houver)</label><input id="cv-pass" type="password"><p>${btn('code','Entrar com código','','o')}</p>
+  ${L.length?`<label>Ou usar uma mesa que você já participa</label><select id="cv-mesa">${L.map(y=>`<option value="${esc(y.mesas.id)}">${esc(y.mesas.nome)}</option>`).join('')}</select><p>${btn('link','Conectar','','o')}</p>`:''}`}
+ if(VZ.sala&&VZ.mesa!==k.mesa)return'<p>Você está em uma chamada de outra campanha.</p>'+btn('leave','Sair daquela chamada');
+ if(failed===k.mesa)return`<p>${esc(msg)}</p>`+btn('retry','Tentar de novo');
+ if(!MZ.m||MZ.m.id!==k.mesa){load(k.mesa);return'<p>Conectando…</p>'}
+ if(MZ.ld)return'<p>Conectando…</p>';
+ VZ.ensure();
+ if(VZ.err)return`<p>${esc(VZ.err)}</p>`;
+ const P=Object.values(VZ.pr),in_=id=>P.filter(p=>p.s===id),total=P.filter(p=>p.s).length,first=VZ.salas[0];
+ return`<p><b>${total}</b> pessoa(s) em chamada</p>
+ <p>${VZ.sala?btn('open','📞 Abrir chamada'):first?btn('join','📞 Entrar na chamada',`data-id="${esc(first.id)}"`):''}</p>
+ ${VZ.salas.map(s=>{const o=in_(s.id);return`<div class="cvr"><span>🔊 ${esc(s.nome)}<small>${o.length} conectado(s)${o.length?': '+o.map(p=>'🟢 '+esc(p.n)).join(', '):''}</small></span>${VZ.sala===s.id?btn('leave','Sair','','o'):btn('join','Entrar',`data-id="${esc(s.id)}"`)}${MZ.gm()?btn('del','✕',`data-id="${esc(s.id)}" title="Excluir canal"`,'o'):''}</div>`}).join('')||'<p>Nenhum canal criado ainda.</p>'}
+ ${MZ.gm()?`<label>Novo canal</label><input id="cv-new" maxlength="40" placeholder="Ex.: Mesa principal"><p>${btn('mk','+ Criar canal','','o')}</p><small>Código para os jogadores: <b>${esc(MZ.m.codigo)}</b></small>`:''}`}
+function paint(){const k=camp(),app=$('#app');let e=$('#cvz');
+ if(!k||!app){if(e)e.remove();return}
+ if(e&&e.dataset.k!==String(k.id)){e.remove();e=null}
+ if(e&&e.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName))return;
+ const h='<h2>📞 Comunicação — Canais de voz</h2>'+body(k);
+ if(!e){e=document.createElement('div');e.id='cvz';e.className='card';e.dataset.k=k.id;
+  const doc=app.querySelector('.vh .doc');if(doc)doc.before(e);else{const c=app.querySelector('.card');c?c.before(e):app.append(e)}}
+ if(e._h!==h){const v=[...e.querySelectorAll('input,select')].map(i=>[i.id,i.value]);e.innerHTML=e._h=h;v.forEach(([id,val])=>{const i=document.getElementById(id);if(i&&val)i.value=val})}}
+async function call(sala){VZ.open();for(let i=0;i<50&&!(VZ.ch&&VZ.ch.state==='joined');i++)await new Promise(r=>setTimeout(r,100));VZ.join(sala)}
+document.addEventListener('click',async ev=>{const b=ev.target.closest('#cvz [data-cv]');if(!b)return;const k=camp();if(!k)return;const{cv,id}=b.dataset;
+ if(cv==='login')return G.login();
+ if(cv==='reload')return MZ.load();
+ if(cv==='retry'){failed='';return paint()}
+ if(cv==='join')return call(id);
+ if(cv==='open')return VZ.open();
+ if(cv==='leave'){VZ.leave();return paint()}
+ if(cv==='del')return VZ.delSala(id);
+ if(cv==='mk'){const i=$('#cv-new'),n=i.value;i.value='';b.focus();return VZ.mk(n)}
+ if(cv==='link'){k.mesa=$('#cv-mesa').value;failed='';keep();return paint()}
+ if(cv==='create'){b.disabled=true;const{data,error}=await MZ.s.rpc('criar_mesa_campanha',{p_nome:k.nome,p_sistema:sys(k),p_autor:MZ.nm()});b.disabled=false;
+  if(error)return toast(/criar_mesa_campanha|schema cache/.test(error.message)?'Falta rodar o arquivo veu-campanha-voz.sql no Supabase.':error.message);
+  k.mesa=data;keep();await MZ.load();return paint()}
+ if(cv==='code'){const c=$('#cv-code').value.trim();if(!c)return toast('Informe o código.');
+  const{data,error}=await MZ.s.rpc('entrar_mesa',{p_codigo:c,p_senha:$('#cv-pass').value,p_nome:MZ.nm()});if(error)return toast(error.message);
+  await MZ.load();const m=(MZ.L||[]).find(y=>String(y.mesas.codigo).toUpperCase()===c.toUpperCase());if(m){k.mesa=m.mesas.id;keep()}if(data==='pendente')toast('Pedido enviado ao mestre.');paint()}});
+const r=render;render=function(){const v=r.apply(this,arguments);paint();return v};
+setInterval(paint,700)})();
+</script>
 </body>
 </html>
