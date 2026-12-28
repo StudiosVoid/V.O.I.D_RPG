@@ -1235,8 +1235,8 @@ if(T==='Perfil')b=`<div class="g">${xrow('Nome','nome',d.nome)}${xrow('Idade','i
 if(T==='Atributos')b=`<div class="g">${A12.map(a=>`<div><label>${AN12[a]}</label><input type="number" min="0" max="5" value="${d.at[a]}" onchange="xset('at.${a}',this.value)"><small>${d.at[a]>0?d.at[a]+'d20 (maior)':'2d20 (menor)'}</small></div>`).join('')}</div><p>Aumentos de atributo liberados por NEX (+1 cada, máx. 5): <b>${R12.aumAtr.filter(n=>n<=d.nv).length}</b> · Graus de Treinamento liberados: <b>${R12.treino.filter(n=>n<=d.nv).length}</b></p><p class="lk">Pontos iniciais de atributo na criação: ${pend}</p>`;
 if(T==='Perícias')b=`<div class="card"><h3>Teste</h3><div class="g"><div><label>Dados extras (±)</label><input id="r_x" type="number" value="0"></div><div><label>Bônus/penalidade</label><input id="r_b" type="number" value="0"></div><div><label>DT (opcional)</label><input id="r_d" type="number"></div><div><label>Oponente: atributo</label><input id="r_oa" type="number" value="1"></div><div><label>Oponente: grau (0–3)</label><input id="r_og" type="number" value="0"></div></div><p class="lk">Ajuda entre personagens e vantagem/desvantagem: use dados extras ou bônus manualmente (regra ${pend}).</p><div id="r12"></div></div>`+sk.map(([n,a])=>{const p=P(n,a);return`<div class="item"><div style="flex:1"><b>${n}</b> <small>${R12.bonus(p.g)?'+'+R12.bonus(p.g):''}</small><div style="display:flex;gap:4px">${xsel(A12,p.a,'',`xset('pk.${n}.a',this.value)`)}<select onchange="xset('pk.${n}.g',this.value)">${GR.map((g,i)=>`<option value="${i}" ${p.g===i?'selected':''} ${d.nv<R12.nexMinGrau[i]?'disabled':''}>${g}</option>`).join('')}</select></div></div><button class="chip" onclick="rollSk('${n}')">Rolar</button><button class="chip" onclick="rollSk('${n}',1)">Oposto</button></div>`}).join('')+`<div style="display:flex;gap:6px;margin-top:8px"><input id="nsk" placeholder="Nova perícia (cadastro próprio)"><button class="b o" onclick="$('#nsk').value.trim()&&(cur().d.sk.push($('#nsk').value.trim()),xsave(),render())">+</button></div><p class="lk">Perícias além destas 12 e seus atributos-base: ${pend} (padrões editáveis).</p>`;
 if(T==='Estado')b=`<div class="g">${[['PV','pv'],['PE','pe'],['SAN','san']].map(([l,k])=>`<div><label>${l} atual / máx.</label><div style="display:flex;gap:4px"><input type="number" value="${d[k+'A']}" onchange="xset('${k}A',this.value)"><input type="number" value="${d[k+'M']}" onchange="xset('${k}M',this.value)"></div></div>`).join('')}${xrow('Defesa','def',d.def)}</div><p class="lk">Máximos, Defesa e resistências são manuais: fórmulas por classe ${pend}.</p>${ta('Resistências','res',d.res)}<div class="chips">${CLO.map(x=>`<button class="chip ${d.cond.includes(x)?'on':''}" onclick="cc12('${x}')">${x}</button>`).join('')}</div>`;
-if(T==='Inventário'){const e=d.itens.reduce((t,x)=>t+(+x.esp||0)*(+x.q||1),0);b=`<p>Espaço usado <b style="color:${d.cap!==''&&e>+d.cap?'var(--blood)':'var(--gold)'}">${e}</b> / ${xrow('Limite de carga','cap',d.cap,'number')} ${pend}</p>${d.itens.map((x,i)=>`<div class="item"><div style="flex:1"><b>${esc(x.n)}</b> <small>espaço ${x.esp} × ${x.q}</small></div><button class="x" onclick="cur().d.itens.splice(${i},1);xsave();render()">✕</button></div>`).join('')}<div style="display:flex;gap:4px"><input id="in1" placeholder="Item"><input id="in2" type="number" placeholder="Espaço" style="width:80px"><button class="b o" onclick="$('#in1').value.trim()&&(cur().d.itens.push({n:$('#in1').value.trim(),esp:+$('#in2').value||0,q:1}),xsave(),render())">+</button></div>${ta('Equipamentos e anotações de itens','eq',d.eq)}`}
-if(T==='Rituais')b=`<p>Custo conhecido: <b>${d.rits.reduce((t,x)=>t+(+x.custo||0),0)}</b> PE (soma) · PE atual ${d.peA}</p>${d.rits.map((x,i)=>`<div class="item"><div style="flex:1"><b>${esc(x.n)}</b> <small>${esc(x.el||'')} · ${x.custo||0} PE</small></div><button class="chip" onclick="cast12(${i})">Conjurar</button><button class="x" onclick="cur().d.rits.splice(${i},1);xsave();render()">✕</button></div>`).join('')||'<p class="lk">Adicione rituais pela Biblioteca (valida NEX mínimo).</p>'}`;
+if(T==='Inventário'){const e=(EQ.html(),d.itens).reduce((t,x)=>t+(+x.esp||0)*(+x.q||1),0);b=`<p>Espaço usado <b style="color:${d.cap!==''&&e>+d.cap?'var(--blood)':'var(--gold)'}">${e}</b> / ${xrow('Limite de carga','cap',d.cap,'number')} ${pend}</p>${EQ.html()}${ta('Equipamentos e anotações de itens','eq',d.eq)}`}
+if(T==='Rituais')b=`<p>Custo conhecido: <b>${d.rits.reduce((t,x)=>t+(+x.custo||0),0)}</b> PE (soma) · PE atual ${d.peA}</p>${d.rits.map((x,i)=>`<div class="item"><div style="flex:1"><b>${esc(x.n)}</b> <small>${esc(x.el||'')} · ${x.custo||0} PE</small></div><button class="chip" onclick="cast12(${i})">Conjurar</button><button class="x" onclick="cur().d.rits.splice(${i},1);xsave();render()">✕</button></div>`).join('')||'<p class="lk">Nenhum ritual ainda. Toque em Adicionar ritual.</p>'}`;
 if(T==='Notas')b=ta('Anotações','nt',d.nt);
 if(T==='Histórico')b=d.log.map(l=>`<div class="log">${l.t} · ${esc(l.p)} → ${esc(l.v)}</div>`).join('')||'<p class="lk">Sem alterações.</p>';
 return`<div>${stag('v12')}</div><div class="doc"><h2>${esc(d.nome||'Investigador sem nome')}</h2><span class="stamp">v1.2</span>${/^(data:image|https?:)/.test(d.img||'')?`<img class="foto-ficha" src="${esc(d.img)}" alt="Retrato">`:''}${iss.length?`<details class="dt"><summary>Assistente: ${iss.length} pendência(s)</summary>${iss.map(x=>`<div class="log">${esc(x)}</div>`).join('')}</details>`:'<p class="lk">✔ Ficha consistente com as regras verificadas.</p>'}<div class="chips">${TB.map(t=>`<button class="chip ${t===T?'on':''}" onclick="xset('tab','${t}')">${t}</button>`).join('')}</div></div><div class="card">${b}</div>`}
@@ -1353,7 +1353,7 @@ function rConf(){const a=rAud(),ls=x=>x.length?x.map(esc).join(', '):'—',M=EL1
  modal(`<h2>Conferência do Grimório</h2><p><b style="color:${a.ok?'#3cb371':'var(--blood)'}">${a.ok?'✔ COMPLETA':'INCOMPLETA'}</b> · ${a.n} cadastrado(s)${a.tot?` de ${a.tot} na lista oficial`:''}</p>${a.tot?'':'<p class="lk">Nenhuma lista oficial carregada: sem ela não é possível provar que nada foi esquecido. Cole abaixo o índice do capítulo de rituais do livro v1.2.</p>'}<label>Lista oficial (um por linha: Nome | Elemento | Círculo)</label><textarea id="ofl" style="min-height:110px">${esc(XS.of12.map(o=>[o.n,o.e,o.c].filter(Boolean).join(' | ')).join('\n'))}</textarea><button class="b o" onclick="rConfSv()">Salvar e conferir</button><h3 style="margin-top:10px">Resultado</h3><p><b>Faltando (${a.falt.length}):</b> ${ls(a.falt.map(o=>o.n))}</p><p><b>Duplicados cadastrados:</b> ${ls(a.dup)}</p><p><b>Duplicados na lista oficial:</b> ${ls(a.dupO)}</p><p><b>Cadastrados fora da lista:</b> ${ls(a.extra)}</p><p><b>Com dados PENDENTES ou não verificados (${a.pf.length}):</b> ${ls(a.pf)}</p><table style="width:100%;font-size:13px"><tr><th></th><th>1º</th><th>2º</th><th>3º</th><th>4º</th></tr>${M}</table><button class="b o" style="margin-top:10px" onclick="closeM()">Fechar</button>`)}
 function rConfSv(){XS.of12=$('#ofl').value.split('\n').map(l=>l.split('|').map(z=>z.trim())).filter(a=>a[0]).map(a=>({n:a[0],e:a[1]||'',c:a[2]||''}));xsave();rConf()}
 {const g=grim12;grim12=function(){const a=rAud(),n=RR();let h=g();const tabs=`<div class="chips" style="margin-top:8px"><button class="chip ${GQ.cn?'':'on'}" onclick="GQ.cn='';render()">Todos os círculos</button>${[1,2,3,4].map(i=>`<button class="chip ${GQ.cn==i?'on':''}" onclick="GQ.cn='${i}';render()">${i}º círculo <small>${n.filter(c=>cdg(c)==i).length}</small></button>`).join('')}</div><div class="chips"><button class="chip ${GQ.p?'':'on'}" onclick="GQ.p='';render()">Todas as publicações</button><button class="chip ${GQ.p==='base'?'on':''}" onclick="GQ.p='base';render()">Livro v1.2</button><button class="chip ${GQ.p==='sup'?'on':''}" onclick="GQ.p='sup';render()">Suplementos</button></div>`;
- return h.replace('<h2>✦ Grimório Paranormal</h2>',`<h2>✦ Grimório Paranormal <span class="tag" style="color:${a.ok?'#3cb371':'var(--blood)'}">${a.ok?'conferido':'INCOMPLETO'}</span></h2>`).replace('<details class="dt">',tabs+'<details class="dt">').replace('<button class="b o" onclick="rExp()">Exportar</button>','<button class="b o" onclick="rExp()">Exportar</button><button class="b o" onclick="rConf()">Conferência</button>')};
+ return h.replace('<h2>✦ Grimório Paranormal</h2>',`<h2>✦ Grimório Paranormal <span class="tag" style="color:${a.ok?'#3cb371':'var(--blood)'}">${a.ok?'conferido':'INCOMPLETO'}</span></h2>`).replace('<details class="dt">',tabs+'<details class="dt">').replace('<button class="b o" onclick="rExp()">Exportar</button>','<button class="b o" onclick="rExp()">Exportar</button>')};
 const d0=rDet;rDet=function(id,k){d0(id,k);const r=RR().find(c=>c.id===id),h=$('#md .mc h2');if(r&&h)h.insertAdjacentHTML('afterend',`<p class="lk">Publicação: ${r.sup?esc(r.pub||'suplemento'):r.ver==='VERIFICADO'?'Livro de regras v1.2':pend} · ${r.src==='custom'?'criado por você':r.src}</p>`)};
 const ig=rImpGo;rImpGo=function(){let A=[];try{A=JSON.parse($('#ij').value)}catch(e){}ig();if(Array.isArray(A))A.forEach(r=>{if(r&&r.nome&&r.pub&&nz(r.pub)!==nz('Livro de regras v1.2')){const c=RR().find(z=>nz(z.nome)===nz(r.nome)&&nz(z.x.elem)===nz(r.elem));if(c){c.sup=1;c.pub=String(r.pub)}}});xsave()}}
 render();
@@ -1600,7 +1600,7 @@ XS.cont.forEach(c=>{if(R.test(c.origem||'')){const m=c.conf;c.compl=CP[m]||c.com
 if(ch)xsave()})();
 const hb2=rpHub;
 rpHub=function(){const h=hb2();if(XS.env!=='v12')return h;
- return h+`<div class="card" style="border-left-color:#8f1219;margin-top:12px"><h2>Importar guias (PDF)</h2><p class="lk">Seus rituais, 49 ameaças e catálogo de habilidades, marcados como autorais. Com revisão antes de publicar.</p><button class="b" onclick="imp3Open()">Revisar e importar</button></div>`};
+ return h};
 const d3=rDet;
 rDet=function(id,k){d3(id,k);const r=RR().find(c=>c.id===id),e=$('#md .mc h2');if(r&&r.conf&&e)e.insertAdjacentHTML('afterend',`<p class="lk"><b>Classificação: ${r.conf}${r.compl?' · '+r.compl:''}</b></p>`)};
 render();
@@ -1660,7 +1660,7 @@ window.renRel=function(){
  <p class="lk">Trocar os nomes não torna, por si só, o conteúdo livre de direitos de terceiros: descrições, textos e ilustrações ainda dependem de revisão (etapa 2).</p>
  <button class="b o" onclick="closeM()">Fechar</button>`)};
 const hb3=rpHub;
-rpHub=function(){const h=hb3();if(XS.env!=='v12')return h;return h+`<div class="card" style="border-left-color:#8f1219;margin-top:12px"><h2>Renomeação</h2><p class="lk">Nomes novos para rituais e criaturas, com o nome antigo guardado para consulta.</p><button class="b" onclick="renRel()">Relatório de renomeação</button></div>`};
+rpHub=function(){const h=hb3();if(XS.env!=='v12')return h;return h};
 render();
 })();
 </script>
@@ -1706,7 +1706,7 @@ window.confRun=function(){
  <p class="lk">A conferência compara o app com os dados extraídos dos PDFs e com o CSV. Os PDFs originais não foram reabertos aqui; o guia cita 83 rituais mas lista ${IMP3.rit.length}.</p>
  <button class="b o" onclick="closeM()">Fechar</button>`);
  return{pass,erros:E.length}};
-const h9=rpHub;rpHub=function(){const h=h9();if(XS.env!=='v12')return h;return h+`<div class="card" style="border-left-color:#8f1219;margin-top:12px"><h2>Conferência automática</h2><p class="lk">Verifica rituais, círculos, elementos, as 49 criaturas, nomes do CSV, valores e duplicados.</p><button class="b" onclick="confRun()">Executar conferência</button></div>`};
+const h9=rpHub;rpHub=function(){const h=h9();if(XS.env!=='v12')return h;return h};
 render();
 })();
 </script>
@@ -2529,7 +2529,7 @@ ice(){let x=[];try{x=JSON.parse(localStorage.getItem('veu_ice'))||window.VEU_ICE
 id:()=>MZ.u.id,nm:()=>(MZ.me()||{}).nome||MZ.nm(),pf:u=>VZ.pm[u]||{falar:true,tela:true},
 nameOf:u=>(VZ.pr[u]||{}).n||((MZ.mem.find(x=>x.user_id===u)||{}).nome)||'Jogador',
 async ensure(){if(!MZ.s||!MZ.m||!MZ.u||VZ.mesa===MZ.m.id)return;VZ.drop();const id=VZ.mesa=MZ.m.id,s=MZ.s;try{s.realtime.setAuth()}catch(e){}
-await VZ.rl();if(VZ.err)return;if(!VZ.salas.length&&MZ.gm())await VZ.mk('Sala principal');
+await VZ.rl();if(VZ.err)return;if(!VZ.salas.length&&MZ.gm()){await VZ.mk('Sala principal');await VZ.mk('Sala de descanso')}
 const ch=VZ.ch=s.channel('voz:'+id,{config:{private:true,presence:{key:VZ.id()},broadcast:{self:false}}}),f=e=>({event:e,schema:'public',table:'x',filter:'mesa_id=eq.'+id}),pg=(t,e,fn)=>{const o={...f(e),table:t};if(e==='DELETE')delete o.filter;return ch.on('postgres_changes',o,fn)};
 ['INSERT','UPDATE','DELETE'].forEach(e=>{pg('salas_voz',e,()=>VZ.rl());pg('voz_perm',e,()=>VZ.rl())});
 pg('voz_cmds','INSERT',p=>VZ.cmd(p.new));
@@ -3009,7 +3009,7 @@ return`<button class="chip" onclick="XS.cur=null;render()">← Campanhas</button
 window.cpSet=(k,v)=>{cg()[k]=v;xsave()};
 window.cpLink=(id,camp)=>{[...XS.fichas,...((XS.b2||{}).f||[])].find(f=>String(f.id)===String(id)).camp=camp;xsave();render()};
 window.cpPick=()=>{const c=cg();modal('<h2>Escolha um agente</h2>'+(F().map(f=>card(f,f.camp===c.id?'<small>Agente já está na campanha</small>':`<button class="b" onclick="closeM();cpLink('${f.id}','${c.id}')">Adicionar</button>`)).join('')||'<p>Crie uma ficha primeiro.</p>'))};
-window.cpInv=()=>{const c=cg();modal(`<h2>Convidar jogadores</h2><p>Código de convite: <b>${esc(c.codigo)}</b></p><button class="b" onclick="navigator.clipboard&&navigator.clipboard.writeText(cg().codigo);toast('Código copiado.')">Copiar código</button><label>Nome do jogador</label><input id="cpj"><button class="b" onclick="const v=$('#cpj').value.trim();if(v){closeM();rpAdd('jog',v)}">Adicionar</button>`)};
+window.cpInv=()=>{const c=cg();modal(`<h2>Convidar jogadores</h2><p><button class="b" onclick="CV.link(this,cg())">Convidar por link</button></p><p>Código de convite: <b>${esc(c.codigo)}</b></p><button class="b" onclick="navigator.clipboard&&navigator.clipboard.writeText(cg().codigo);toast('Código copiado.')">Copiar código</button><label>Nome do jogador</label><input id="cpj"><button class="b" onclick="const v=$('#cpj').value.trim();if(v){closeM();rpAdd('jog',v)}">Adicionar</button>`)};
 window.cpEdit=()=>{const c=cg();modal(`<h2>Editar campanha</h2><label>Nome</label><input id="cpn" value="${esc(c.nome)}"><label>Descrição</label><textarea id="cpd">${esc(c.desc||'')}</textarea><button class="b" onclick="const k=cg();k.nome=$('#cpn').value.trim()||k.nome;k.desc=$('#cpd').value;xsave();closeM();render()">Salvar</button>`)};
 window.cpComb=i=>{const x=(cg().combates||[])[i]||{nome:'Novo combate',vd:0};modal(`<h2>Combate</h2><label>Nome</label><input id="cbn" value="${esc(x.nome)}"><label>VD</label><input id="cbv" type="number" value="${esc(x.vd)}"><button class="b" onclick="const c=cg(),L=c.combates||(c.combates=[]),o={nome:$('#cbn').value,vd:+$('#cbv').value||0};${i===undefined?'L.push(o)':'L['+i+']=o'};xsave();closeM();render()">Salvar</button>`)};
 window.cpCapa=()=>{const e=document.createElement('input'),c=cg();e.type='file';e.accept='image/*';e.onchange=()=>{const u=URL.createObjectURL(e.files[0]),m=new Image;m.onload=()=>{const r=Math.min(1,900/m.width),v=document.createElement('canvas');v.width=m.width*r;v.height=m.height*r;v.getContext('2d').drawImage(m,0,0,v.width,v.height);c.capa=v.toDataURL('image/jpeg',.75);URL.revokeObjectURL(u);xsave();render()};m.src=u};e.click()};
@@ -3941,7 +3941,7 @@ render();
 let mix=null,chave='',nos=[],pick=null;
 const solta=()=>{nos.forEach(n=>n.disconnect());nos=[];mix=null;chave=''};
 /* faixa de áudio enviada: microfone, ou microfone + som da tela */
-VZ.out=()=>{const m=VZ.ls?.getAudioTracks()[0],s=VZ.scr?.getAudioTracks()[0];
+VZ.out=()=>{const o=VZ.ls?.getAudioTracks()[0],m=VZ.fx?VZ.fx(o):o,s=VZ.scr?.getAudioTracks()[0];
  if(!s||!VZ.ac){solta();return m||null}
  const k=s.id+(m?m.id:'');if(k!==chave){solta();const d=VZ.ac.createMediaStreamDestination();for(const t of[m,s])if(t){const n=VZ.ac.createMediaStreamSource(new MediaStream([t]));n.connect(d);nos.push(n)}mix=d.stream.getAudioTracks()[0];chave=k}
  return mix};
@@ -4259,6 +4259,428 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest('#cvz [da
   await MZ.load();const m=(MZ.L||[]).find(y=>String(y.mesas.codigo).toUpperCase()===c.toUpperCase());if(m){k.mesa=m.mesas.id;keep()}if(data==='pendente')toast('Pedido enviado ao mestre.');paint()}});
 const r=render;render=function(){const v=r.apply(this,arguments);paint();return v};
 setInterval(paint,700)})();
+</script>
+<style>
+#nx{position:fixed;inset:0;z-index:35;display:grid;grid-template:minmax(0,1fr)/240px minmax(0,1fr) 260px;background:#111116;color:#eee;font:14px system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#nx button{font:inherit;color:inherit;background:#22222e;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;transition:.2s}#nx button:hover{filter:brightness(1.3)}#nx button:focus-visible{outline:2px solid #9147ff}
+#nx aside{background:#191923;padding:12px;overflow:auto;display:flex;flex-direction:column;gap:6px}#nx aside>button{text-align:left}#nx .sel{background:#33245a}#nx small{color:#a5a5b5}
+#nx main{display:flex;flex-direction:column;min-height:0;min-width:0}#nx header{display:flex;gap:10px;align-items:center;padding:12px}#nx header div{flex:1}
+#nxv{width:100%;max-height:45%;background:#000}
+.nxg{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,280px));gap:12px;justify-content:center;align-content:center;padding:12px}
+.nxt{position:relative;aspect-ratio:4/3;background:#22222e;border-radius:14px;border:3px solid transparent;display:grid;place-items:center;transition:.2s}
+.nxt.on{border-color:#9147ff;box-shadow:0 0 18px #9147ff88}.nxt b{position:absolute;left:8px;bottom:8px;background:#000a;padding:3px 8px;border-radius:8px}.nxt em{position:absolute;top:8px;right:8px;font-style:normal}
+.nxt.on em::after{content:"ılı";color:#b88aff;font-size:22px;animation:nxa .5s infinite alternate}@keyframes nxa{to{opacity:.3}}
+.nxa{width:44%;aspect-ratio:1;border-radius:50%;background:#9147ff center/cover;display:grid;place-items:center;font-size:32px}.nxr{display:flex;gap:8px;align-items:center}.nxr .nxa{width:32px;font-size:14px;flex:none}.nxr span{flex:1}
+.nxc{display:flex;gap:14px;justify-content:center;padding:14px}#nx .nxc button{width:58px;height:58px;border-radius:50%;font-size:22px;padding:0}#nx .nxc .off,#nx .nxc .end{background:#d92d3f}
+.nxtabs{display:none}#nxm{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}#ml.nxl{flex:1;overflow:auto}#nxi{width:100%;box-sizing:border-box;background:#22222e;color:#eee;border:0;border-radius:10px;padding:10px;font-size:16px}
+@media(max-width:1100px){#nx{grid-template-columns:200px minmax(0,1fr) 220px}}
+@media(max-width:760px){#nx{display:flex;flex-direction:column}#nx .nxs{display:none}#nx main,#nx .nxp{flex:1;min-height:0}#nx .nxp{display:none}#nx[data-t=msg] main,#nx[data-t=mem] main{display:none}#nx[data-t=msg] .nxp,#nx[data-t=mem] .nxp{display:flex}
+.nxg{grid-template-columns:1fr 1fr;align-content:start}.nxtabs{display:flex}#nx .nxtabs button{flex:1;border-radius:0;background:#191923}#nx .nxtabs .sel{color:#b88aff}}
+</style>
+<script>
+/* ===== RPG Nexus: interface de chamada sobre o módulo VZ ===== */
+(()=>{if(typeof VZ==='undefined')return;
+const old=VZ.hVoz,join=VZ.join,eye=VZ.eye,q=s=>document.querySelector(s);
+let tabv='call',open=true,adv=false,n=0;
+const foto=()=>{try{return localStorage.getItem('nx_foto')||''}catch(e){return''}};
+VZ.track=()=>VZ.ch?VZ.ch.track({n:VZ.nm(),s:VZ.sala,m:VZ.mic,d:VZ.deaf,h:!!VZ.scr,j:VZ.j,a:foto()}):0;
+const av=p=>/^data:image\/jpeg;base64,[\w+\/=]+$/.test(p.a||'')?`<i class="nxa" style="background-image:url(${p.a})"></i>`:`<i class="nxa">${esc((p.n||'?')[0].toUpperCase())}</i>`;
+const master=u=>MZ.mem.some(x=>x.user_id===u&&x.papel==='mestre')?' 👑':'';
+const conn=u=>u===VZ.id()?'🟢':((VZ.pc[u]||{}).pc||{}).connectionState==='connected'?'🟢':'🟡';
+const muted=(u,p)=>!p.m||VZ.pf(u).falar===false;
+const video=()=>{const v=q('#nxv'),s=(q('#vzvid')||{}).srcObject||null;if(!v)return;v.hidden=!VZ.view;if(v.srcObject!==s){v.srcObject=s;if(s)v.play().catch(()=>0)}};
+function view(){const me=VZ.id(),list=Object.entries(VZ.pr).filter(([u,p])=>p.s===VZ.sala),sala=(VZ.salas.find(s=>s.id===VZ.sala)||{}).nome||'Sala';
+const rooms=VZ.salas.map(s=>`<button class="${s.id===VZ.sala?'sel':''}" onclick="VZ.join('${s.id}')">🔊 ${esc(s.nome)} <small>${Object.values(VZ.pr).filter(p=>p.s===s.id).length}</small></button>`).join('');
+const members=list.map(([u,p])=>`<div class="nxr">${av(p)}<span>${esc(p.n)}${master(u)}</span>${muted(u,p)?'🔇':''}${p.d?'🔕':''}<small title="Conexão">${conn(u)}</small></div>`).join('');
+const msg=`<div id="nxm"><b>Chat da campanha</b><div id="ml" class="nxl">${MZ.ml()}</div>${MZ.me().papel==='espectador'?'':`<input id="nxi" placeholder="Mensagem" onkeydown="if(event.key==='Enter')NX.say(this)">`}</div>`;
+return`<div id="nx" data-t="${tabv}">
+<aside class="nxs"><h3>${esc(MZ.m.nome)}</h3><small>Texto</small><button onclick="NX.tab('${tabv==='msg'?'call':'msg'}')"># chat da campanha</button><small>Voz</small>${rooms}<span style="flex:1"></span><button onclick="NX.foto()">${esc(VZ.nm())}<br><small>Trocar minha foto</small></button></aside>
+<main><header><button onclick="NX.hide()" aria-label="Minimizar">⌄</button><div><b>${esc(sala)}</b><br><small>${esc(MZ.m.nome)}, ${list.length} na chamada <span id="vzt">${esc(VZ.cs||'')}</span></small></div><button onclick="NX.adv()">Opções</button></header>
+<video id="nxv" autoplay playsinline muted hidden></video>
+<div class="nxg">${list.map(([u,p])=>`<div class="nxt ${VZ.sp[u]?'on':''}" id="vzp-${u}">${av(p)}<b>${esc(p.n)}${u===me?' (você)':''}${master(u)}</b><em>${muted(u,p)?'🔇':''}</em></div>`).join('')}</div>
+<div class="nxc"><button class="${VZ.mic?'':'off'}" onclick="VZ.setMic(!VZ.mic)" aria-label="Microfone">${VZ.mic?'🎙':'🔇'}</button><button class="${VZ.deaf?'off':''}" onclick="VZ.setDeaf()" aria-label="Áudio">${VZ.deaf?'🔕':'🎧'}</button><button class="${VZ.scr?'off':''}" onclick="VZ.share()" aria-label="Compartilhar tela">🖥</button><button class="end" onclick="VZ.leave()" aria-label="Desconectar">📞</button></div></main>
+<aside class="nxp">${tabv==='msg'?msg:`<b>Membros da chamada</b>${members}<small>Salas</small>${rooms}<button onclick="NX.foto()">Trocar minha foto</button>`}</aside>
+<nav class="nxtabs">${[['call','Chamada'],['msg','Mensagens'],['mem','Membros']].map(([k,l])=>`<button class="${k===tabv?'sel':''}" onclick="NX.tab('${k}')">${l}</button>`).join('')}</nav></div>`}
+VZ.hVoz=()=>{if(!VZ.sala||VZ.err)return old();if(!open||adv)return`<div class="card"><button class="b" onclick="NX.show()">Voltar para a chamada</button></div>`+old();setTimeout(video);return view()};
+const ui=VZ.ui;VZ.ui=()=>{const i=q('#nxi'),v=i&&i.value,f=i&&document.activeElement===i;ui();const j=q('#nxi');if(j&&v){j.value=v}if(j&&f)j.focus()};
+VZ.join=async id=>{open=true;adv=false;await join(id);VZ.ui()};
+VZ.eye=()=>{const a=VZ.view;eye();if(a!==VZ.view)VZ.ui();else video()};
+window.NX={tab(t){tabv=t;VZ.ui()},hide(){open=false;VZ.ui()},show(){open=true;adv=false;VZ.ui()},adv(){adv=true;VZ.ui()},
+say(i){const t=i.value.trim();if(t){i.value='';MZ.ins({texto:t})}},
+foto(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{try{const b=await createImageBitmap(i.files[0]),c=document.createElement('canvas'),m=Math.min(b.width,b.height);c.width=c.height=128;c.getContext('2d').drawImage(b,(b.width-m)/2,(b.height-m)/2,m,m,0,0,128,128);localStorage.setItem('nx_foto',c.toDataURL('image/jpeg',.7));await VZ.track();VZ.ui()}catch(e){toast('Não foi possível usar essa imagem.')}};i.click()}};
+setInterval(()=>{const m=q('#nx #ml');if(m&&n!==MZ.msgs.length){n=MZ.msgs.length;m.innerHTML=MZ.ml();m.scrollTop=m.scrollHeight}},1000);
+})();
+</script>
+<style>/* ficha: título e descrição alinhados; apoio fora do menu */button.big[data-a="step"]{display:block;width:100%;text-align:left;text-transform:none!important;letter-spacing:normal!important;line-height:1.35!important;padding:16px}button.big[data-a="step"] small{display:block;margin-top:6px;font-size:14px;text-transform:none;letter-spacing:normal;opacity:.8}@media(max-width:760px){#pxw{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}}</style>
+<style>/* barras da ficha: .vt colidia com os tokens da mesa virtual */.pn .vt{position:static;cursor:auto;user-select:auto;touch-action:auto}</style>
+<script>/* Ficha: rituais, equipamentos, munições e modificadores */
+(()=>{
+const CATS=[['Arma','🗡 Armas'],['Munição','• Munições'],['Proteção','🛡 Proteções'],['Acessório','💍 Acessórios'],['Item geral','🎒 Itens gerais'],['Item paranormal','🔮 Paranormais'],['mod','⚙ Modificadores']];
+['Munição','Acessório','Item geral'].forEach((c,i)=>{if(!ICAT.includes(c)){ICAT.push(c);IGL[c]=['•','💍','🎒'][i]}});
+const L={n:'Nome',tp:'Tipo (fogo, corpo a corpo, munição)',sub:'Categoria',d:'Dano',td:'Tipo de dano',al:'Alcance',k:'Crítico (ex.: 19/x3)',mun:'Munição utilizada',cap:'Capacidade',qtd:'Quantidade',def:'Defesa / proteção',pen:'Penalidades',elem:'Elemento',ef:'Efeitos',ben:'Benefícios',custo:'Custo / requisitos',p:'Peso',esp:'Espaços',desc:'Descrição'};
+const F={Arma:'n sub tp d td al k mun cap p esp desc','Munição':'n mun qtd p esp desc','Proteção':'n def pen p esp desc','Acessório':'n ef ben p esp desc','Item geral':'n qtd p esp desc','Item paranormal':'n elem ef custo p esp desc'};
+const A=(n,sub,tp,d,td,al,k,mun,cap,esp)=>({cat:'Arma',n,sub,tp,d,td,al,k,mun,cap,esp});
+const CAT0=[A('Faca','Simples','corpo a corpo','1d4','Corte','Curto','19','',0,1),A('Bastão','Simples','corpo a corpo','1d8','Impacto','Corpo a corpo','x2','',0,1),A('Pistola','Simples','fogo','1d12','Balístico','Curto','18','Balas curtas',12,1),A('Fuzil','Tática','fogo','2d10','Balístico','Médio','19/x3','Balas longas',30,2),A('Espingarda','Tática','fogo','4d6','Balístico','Curto','x3','Cartuchos',6,2),
+...['Balas curtas','Balas longas','Cartuchos'].map(m=>({cat:'Munição',n:m,mun:m,qtd:30,esp:1})),
+{cat:'Proteção',n:'Colete leve',def:'+5',pen:'Nenhuma',esp:2},{cat:'Proteção',n:'Colete pesado',def:'+10',pen:'-5 em testes físicos',esp:5},
+{cat:'Acessório',n:'Utensílio de perícia',ef:'+2 em uma perícia',esp:1},{cat:'Item geral',n:'Lanterna',qtd:1,esp:1},{cat:'Item geral',n:'Kit médico',qtd:1,esp:1},{cat:'Item paranormal',n:'Amarras de Sangue',elem:'Sangue',ef:'Defina o efeito',esp:1}];
+/* regras próprias de exemplo: edite aqui */
+const MODS=[{id:'cal',n:'Calibre grosso',dado:1,req:'fogo',g:'dano',ds:'Cano e câmara reforçados.'},{id:'afi',n:'Lâmina afiada',crit:2,req:'corpo',ds:'Fio melhorado.'},{id:'pre',n:'Mira precisa',crit:1,req:'fogo',ds:'Mira ajustada.'},{id:'pen',n:'Pente estendido',cap:2,req:'fogo',ds:'Dobra a capacidade.'},{id:'ref',n:'Reforço pesado',bonus:2,esp:1,g:'dano',ds:'Mais peso e impacto.'},{id:'com',n:'Compacta',esp:-1,ds:'Ocupa menos espaço.'},
+{id:'san',n:'Sede de Sangue',par:1,dado:1,nex:25,ds:'A arma pulsa ao ferir.'},{id:'mor',n:'Toque da Morte',par:1,bonus:4,nex:25,ds:'O metal envelhece o alvo.'},{id:'ene',n:'Carga de Energia',par:1,crit:2,nex:40,ds:'Descargas imprevisíveis.'}];
+const fx=m=>[m.dado&&'+'+m.dado+' dado de dano',m.bonus&&'+'+m.bonus+' de dano',m.crit&&'margem de crítico +'+m.crit,m.cap&&'capacidade x'+m.cap,m.esp&&(m.esp>0?'+':'')+m.esp+' espaço'].filter(Boolean).join(', ');
+const rq=m=>[m.req&&'arma de '+(m.req==='fogo'?'fogo':'corpo a corpo'),m.nex&&'NEX '+m.nex+'%',m.g&&'não combina com outro reforço de dano'].filter(Boolean).join('; ')||'Nenhum';
+const uid=()=>'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const V=()=>tab==='rpgs'&&XS.env==='v12'&&XS.mod==='pers'&&XS.open&&cur()?.d;
+const IT=()=>{const d=V();if(!d)return S.items;d.itens.forEach(x=>{if(!x.id)x.id=uid();if(!x.cat){x.cat='Item geral';x.qtd=x.q??1}x.q=x.cat==='Item geral'?x.qtd??x.q??1:1});return d.itens};
+const NX=()=>V()?V().nv??5:S.c.nex??5;
+const get=id=>IT().find(x=>x.id===id);
+const done=m=>{if(V()){IT();xsave()}save();try{localStorage.setItem('veu1',JSON.stringify(S));m&&toast(m)}catch(e){toast('Falha ao salvar: armazenamento cheio. Exporte um backup.')}render()};
+function calc(w){const b=w.base;if(!b)return;const M=(w.mods||[]).map(i=>MODS.find(m=>m.id===i)).filter(Boolean),sum=k=>M.reduce((a,m)=>a+(m[k]||0),0);
+w.d=String(b.d||'').replace(/(\d+)d(\d+)([+-]\d+)?/i,(_,q,f,x)=>{const t=(+x||0)+sum('bonus');return(+q+sum('dado'))+'d'+f+(t?(t>0?'+':'')+t:'')});
+const c=sum('crit'),k=String(b.k||'');w.k=!c?k:/\b(1\d|20)\b/.test(k)?k.replace(/\b(1\d|20)\b/,n=>n-c):(20-c)+(k?'/'+k:'');
+w.cap=(+b.cap||0)*M.reduce((a,m)=>a*(m.cap||1),1);w.esp=Math.max(0,(+b.esp||0)+sum('esp'));
+if((w.car||0)>w.cap){const a=get(w.ammo);if(a)a.qtd=+a.qtd+w.car-w.cap;w.car=w.cap}}
+const why=(w,m)=>{const h=(w.mods||[]).map(i=>MODS.find(x=>x.id===i)).filter(Boolean),t=(w.tp||'').toLowerCase();
+return h.includes(m)?'Já aplicado':m.req&&!t.includes(m.req)?'Exige '+rq(m):m.nex&&NX()<m.nex?'Exige NEX '+m.nex+'%':m.g&&h.some(x=>x.g===m.g)?'Combinação inválida':m.par&&h.some(x=>x.par)?'Só 1 paranormal por arma':h.length>=3?'Limite de 3 modificadores':''};
+const fields=(o,keys)=>keys.map(k=>`<label>${L[k]}</label>${k==='desc'?`<textarea id="f_${k}">${esc(o[k]??'')}</textarea>`:`<input id="f_${k}" value="${esc(o[k]??'')}">`}`).join('');
+const view=(o,keys)=>keys.map(k=>o[k]||o[k]===0?`<p><b>${L[k]}:</b> ${esc(o[k])}</p>`:'').join('');
+let cat='Arma',draft;
+const E=window.EQ={
+tab(c){cat=c;render()},
+cat(){const who=(V()?V().nome:S.c.nome)||'Agente',ft0=cat==='mod'?'Arma':cat;
+modal(`<div class="ars"><header><small>Arsenal da Ordem</small><h2>Equipando ${esc(who)}</h2><p id="arsUso" aria-live="polite"></p></header>
+<input id="cq" placeholder="Pesquisar pelo nome" oninput="EQ.flt()">
+<nav>${[['','✦','Tudo'],['Arma','🗡','Armas'],['Munição','⁍','Munições'],['Proteção','🛡','Proteções'],['Acessório','💍','Acessórios'],['Item geral','🎒','Gerais'],['Item paranormal','🔮','Paranormais']].map(([c,i,t])=>`<button data-f="${c}" class="${c===ft0?'on':''}" onclick="EQ.flt(this.dataset.f)"><i>${i}</i>${t}</button>`).join('')}</nav>
+${CAT0.map((o,i)=>{const st=(o.cat==='Arma'?[['Dano',o.d],['Crítico',o.k],['Alcance',o.al]]:o.cat==='Munição'?[['Quantidade',o.qtd]]:o.cat==='Proteção'?[['Defesa',o.def],['Penalidade',o.pen]]:o.cat==='Item paranormal'?[['Elemento',o.elem]]:[['Efeito',o.ef]]).concat([['Espaço',o.esp]]).filter(x=>x[1]||x[1]===0);
+return`<article data-c="${o.cat}" data-n="${o.n.toLowerCase()}"><h3>${esc(o.n)}</h3><span class="tp">${esc([o.cat,o.sub,o.tp].filter(Boolean).join(', '))}</span><dl>${st.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><details><summary>Ficha completa</summary>${view(o,F[o.cat].split(' '))}</details><button class="pega" onclick="EQ.add(${i})">Adicionar à ficha</button><em></em></article>`}).join('')}
+<p id="arsZero" hidden>Nada no arsenal com esse nome. Limpe a busca ou crie o item.</p><button class="b o" onclick="EQ.edit()">Criar item próprio</button> <button class="b o" onclick="closeM()">Fechar</button></div>`);E.flt();E.uso()},
+flt(c){if(c!==undefined)document.querySelectorAll('.ars nav button').forEach(b=>b.classList.toggle('on',b.dataset.f===c));
+const q=$('#cq').value.toLowerCase(),f=document.querySelector('.ars nav .on')?.dataset.f||'';let n=0;document.querySelectorAll('.ars article').forEach(e=>{e.hidden=!e.dataset.n.includes(q)||!!f&&e.dataset.c!==f;e.hidden||n++});$('#arsZero').hidden=!!n},
+uso(){const L=IT(),h=$('#arsUso');if(!h)return;h.textContent=`${L.length} item(ns) na ficha, ${L.reduce((t,x)=>t+(+x.esp||0)*(+x.q||1),0)} de espaço`;
+document.querySelectorAll('.ars article').forEach(e=>{const k=L.filter(x=>x.n===e.querySelector('h3').textContent).length;e.querySelector('em').textContent=k?'Na ficha ×'+k:''})},
+add(i){const o={...CAT0[i],id:uid()};IT().push(o);cat=o.cat;done(o.n+' adicionado à ficha.');beep(520,.08,'triangle');E.uso()},
+view(id){const w=get(id);modal(`<h2>${esc(w.n)}</h2>${view(w,F[w.cat]?F[w.cat].split(' '):['n','d','k','p','esp'])}${(w.mods||[]).map(i=>`<span class="tag">⚙ ${MODS.find(m=>m.id===i)?.n}</span>`).join('')}<button class="b o" onclick="closeM()">Fechar</button>`)},
+edit(id){draft=id?get(id):{cat:cat==='mod'?'Arma':cat};const w=draft,src=w.base?{...w,...w.base}:w,arm=w.cat==='Arma'&&id;
+modal(`<h2>${id?'Editar':'Novo'}: ${esc(w.cat)}</h2>${fields(src,(F[w.cat]||F['Item geral']).split(' '))}<button class="b" onclick="EQ.save()">Salvar</button> <button class="b o" onclick="closeM()">Fechar</button>${arm?E.modsHtml(w):''}`)},
+modsHtml(w){return`<h2>Modificadores</h2><p>Aplicados: ${(w.mods||[]).length}/3. Aplicar ou remover salva na hora.</p>`+[0,1].map(p=>`<h3>${p?'Paranormais':'De arma'}</h3>`+MODS.filter(m=>!!m.par===!!p).map(m=>{const on=(w.mods||[]).includes(m.id),y=on?'':why(w,m);return`<div class="item ${on?'eq':''}"><div style="flex:1"><b>${m.n}</b><br><small>${m.ds} Efeito: ${fx(m)}. Requisitos: ${rq(m)}.${y?' ⚠ '+y:''}</small></div><button class="b${on?' o':''}" ${y?'disabled':''} onclick="EQ.mod('${w.id}','${m.id}')">${on?'Remover':'Aplicar'}</button></div>`}).join('')).join('')},
+save(){const w=draft,v={};(F[w.cat]||F['Item geral']).split(' ').forEach(k=>v[k]=$('#f_'+k).value.trim());if(!v.n)return toast('Dê um nome ao item.');if('qtd'in v)v.qtd=Math.max(0,Math.floor(+v.qtd)||0);
+if(w.cat==='Arma'){const b={d:v.d,k:v.k,cap:+v.cap||0,esp:+v.esp||0};Object.assign(w,v,{base:b});calc(w)}else Object.assign(w,v,{esp:+v.esp||0});
+if(!w.id){w.id=uid();IT().push(w)}closeM();done('Salvo.')},
+mod(id,m){const w=get(id),x=MODS.find(q=>q.id===m);w.mods=w.mods||[];w.base=w.base||{d:w.d,k:w.k,cap:+w.cap||0,esp:+w.esp||0};if(w.mods.includes(m))w.mods=w.mods.filter(i=>i!==m);else{const y=why(w,x);if(y)return toast(y);w.mods.push(m)}calc(w);done();E.edit(id)},
+del(id){const w=get(id);ask('Remover "'+w.n+'" da ficha?',()=>{const a=get(w.ammo);if(a)a.qtd=+a.qtd+(w.car||0);IT().splice(IT().indexOf(w),1);done('Removido da ficha.')},'Remover')},
+load(id){const w=get(id),a=get($('#am_'+id)?.value);if(!a)return toast('Adicione uma munição compatível.');const old=get(w.ammo);if(old&&old!==a){old.qtd=+old.qtd+(w.car||0);w.car=0}const n=Math.min(w.cap-(w.car||0),+a.qtd);if(n<1)return toast(a.qtd<1?'Sem munição disponível.':'Já está carregada.');a.qtd-=n;w.car=(w.car||0)+n;w.ammo=a.id;done('Recarregada.')},
+shot(id){const w=get(id);if(!w.car)return toast('Arma descarregada.');w.car--;done()},
+use(id,d){const a=get(id);a.qtd=Math.max(0,(+a.qtd||0)+d);done()},
+rit(i){const r=RIT[i],e=(S.c.ritEd||{})[r.n]||{};modal(`<h2>${esc(r.n)}</h2>${[['Elemento',r.cat],['Círculo',r.c],['Custo',r.pe+' PE'],['Execução',r.tm],['Alcance',r.al],['Alvo',r.al2],['Duração',r.du],['Resistência',r.rs],['Descrição',e.vi??r.vi],['Efeitos',e.ef??r.ef],['Anotações',e.no]].map(([a,b])=>b?`<p><b>${a}:</b> ${esc(b)}</p>`:'').join('')}<button class="b o" onclick="closeM()">Fechar</button>`)},
+redit(i){const r=RIT[i],e=(S.c.ritEd||{})[r.n]||{};modal(`<h2>Editar ${esc(r.n)}</h2><p>Vale só para este personagem.</p><label>Descrição</label><textarea id="rv">${esc(e.vi??r.vi)}</textarea><label>Efeitos</label><textarea id="re">${esc(e.ef??r.ef)}</textarea><label>Anotações</label><textarea id="rn">${esc(e.no||'')}</textarea><button class="b" onclick="EQ.rsave(${i})">Salvar</button> <button class="b o" onclick="closeM()">Fechar</button>`)},
+rsave(i){(S.c.ritEd=S.c.ritEd||{})[RIT[i].n]={vi:$('#rv').value,ef:$('#re').value,no:$('#rn').value};closeM();done('Ritual salvo.')},
+rdel(i){const n=RIT[i].n;ask('Remover "'+n+'" da ficha? O Grimório não muda.',()=>{S.known.splice(S.known.indexOf(n),1);delete(S.c.ritEd||{})[n];done('Ritual removido da ficha.')},'Remover')}
+};
+window.EQ.html=()=>equip();
+const btn=(t,f,o=' o')=>`<button class="b${o}" onclick="${f}">${t}</button> `;
+function equip(){let fix=0;IT().forEach(i=>{if(!i.id){i.id=uid();fix=1}});if(fix)save();
+const tabs=`<div class="chips">${CATS.map(c=>`<button class="chip ${cat===c[0]?'on':''}" onclick="EQ.tab('${c[0]}')">${c[1]}</button>`).join('')}</div>`;
+if(cat==='mod')return tabs+`<div class="card"><p>Para aplicar, abra uma arma e toque em Aplicar modificadores.</p>${MODS.map(m=>`<p><b>${m.par?'🔮':'⚙'} ${m.n}</b><br><small>${fx(m)}. Requisitos: ${rq(m)}.</small></p>`).join('')}</div>`;
+const L2=IT().filter(i=>i.cat===cat||cat==='Item geral'&&['Consumível','Ferramenta'].includes(i.cat));
+return tabs+btn('Adicionar equipamento','EQ.cat()','')+L2.map(w=>{const q=`'${w.id}'`,am=IT().filter(a=>a.cat==='Munição'&&a.mun===w.mun);
+return`<div class="card"><h3>${IGL[w.cat]||'•'} ${esc(w.n)}</h3><small>${[w.d&&'Dano '+w.d,w.td,w.k&&'Crít. '+w.k,w.al,w.def&&'Defesa '+w.def,w.elem,w.cat==='Munição'&&'Restam '+w.qtd,w.cat==='Item geral'&&'Qtd. '+(w.qtd??1),(w.esp||0)+' esp.'].filter(Boolean).map(esc).join(' | ')}</small><div>${(w.mods||[]).map(i=>`<span class="tag" style="color:var(--gold)">⚙ ${MODS.find(m=>m.id===i)?.n}</span>`).join('')}</div>${w.cat==='Arma'&&w.cap>0?`<p>Carregada: ${w.car||0}/${w.cap} (${esc(w.mun)})</p><select id="am_${w.id}">${am.map(a=>`<option value="${a.id}" ${w.ammo===a.id?'selected':''}>${esc(a.n)} (${a.qtd})</option>`).join('')||'<option value="">Sem munição compatível</option>'}</select>${btn('Recarregar',`EQ.load(${q})`)}${btn('Gastar 1',`EQ.shot(${q})`)}`:''}${w.cat==='Munição'?btn('−1',`EQ.use(${q},-1)`)+btn('+1',`EQ.use(${q},1)`):''}<div>${btn('Visualizar',`EQ.view(${q})`)}${btn('Editar',`EQ.edit(${q})`)}${w.cat==='Arma'?btn('Aplicar modificadores',`EQ.edit(${q})`):''}${btn(w.eq?'Guardar':'Equipar',`eq(IT().findIndex(x=>x.id===${q}))`)}${btn('Remover',`EQ.del(${q})`)}</div></div>`}).join('')+(L2.length?'':'<div class="card">Nada nesta categoria ainda.</div>')}
+function rits(){const l=S.known.map(n=>RIT.findIndex(r=>r.n===n)).filter(i=>i>=0);return`<div id="gl" hidden></div><div class="card"><h2>Rituais (${l.length})</h2>${btn('Adicionar ritual','RZ.open()','')}</div>`+l.map(i=>{const r=RIT[i];return`<div class="card"><h3>${esc(r.n)}</h3><small>${esc(r.cat)} | ${r.c}º círculo | ${r.pe} PE | ${esc(r.tm)}</small><div>${btn('Conjurar',`castR(${i});render()`,'')}${btn('Detalhes',`EQ.rit(${i})`)}${btn('Editar',`EQ.redit(${i})`)}${btn('Remover',`EQ.rdel(${i})`)}</div></div>`}).join('')}
+const lib=()=>{if(typeof RR!=='function')return;RR().forEach(c=>{if(RIT.some(r=>r.n===c.nome))return;const x=c.x||{},r={id:c.id,n:c.nome,cat:CAT[x.elem]?x.elem:'Medo',c:parseInt(x.circ)||1,pe:+x.custo||0,tm:x.exec||'',al:x.alc||'',al2:x.alvo||'',du:x.dur||'',rs:x.res||'',rq:String(x.req||''),vi:x.funcao||x.desc||'',ef:String(x.efeito||''),dt:x.funcao||'',ap:x.aprim_txt||'',tp:''};RIT.push(r);RIT0.push(r)})};
+const g0=grim;grim=()=>{lib();return g0()};
+const f0=ficha;ficha=()=>{lib();const h=f0(),m=ft==='rit'?'<div id="gl" hidden>':ft==='inv'?'<div class="card"><h2>Mochila (':0,i=m?h.indexOf(m):-1;return i<0?h:h.slice(0,i)+(ft==='rit'?rits():equip())};
+const l0=learn;learn=i=>{const r=RIT[i];if(S.known.includes(r.n))return l0(i);const add=()=>{if(!S.known.includes(r.n))S.known.push(r.n);addLog('Adicionou o ritual '+r.n+'.');save();glist();toast(r.n+' adicionado à ficha de '+(S.c.nome||'Investigador')+'.')},u=unmet(r);u.length?ask('Requisitos não atendidos: '+u.join(', ')+'. Adicionar mesmo assim?',add,'Adicionar'):add()};
+const r0=rcard;rcard=r=>r0(r).replace('aria-label="Aprender">+</button>','aria-label="Adicionar à ficha" style="width:auto;padding:0 10px">Adicionar à ficha</button>');
+})();
+</script>
+<script>/* Convite para campanha por link */
+(()=>{
+const K='veu_convite';
+let pend='',shown=0;
+try{const h=(location.hash.match(/mesa=([A-Za-z0-9]+)/)||[])[1];if(h)localStorage.setItem(K,JSON.stringify({c:h,t:Date.now()}));const p=JSON.parse(localStorage.getItem(K)||'null');if(p&&Date.now()-p.t<6048e5)pend=p.c}catch(e){}
+const camp=()=>{try{if(tab==='home'&&HV.v==='c')return vK0(HV.id);if(tab==='rpgs'&&XS.mod==='camps')return cg()}catch(e){}return null};
+const fim=()=>{pend='';MZ.jc='';try{localStorage.removeItem(K)}catch(e){}history.replaceState(null,'',location.pathname+location.search);closeM()};
+window.CV={fim,
+async link(b,c){const k=c||camp();if(!k)return;if(!MZ.u){closeM();toast('Entre na sua conta para gerar o link.');return go('conta')}
+if(!/^https?:/.test(location.protocol))return toast('Publique o site primeiro: um link de arquivo local não abre para outras pessoas.');
+b.disabled=true;try{if(!k.mesa){const{data,error}=await MZ.s.rpc('criar_mesa_campanha',{p_nome:k.nome,p_sistema:k.system_id||k.sys||'op1',p_autor:MZ.nm()});if(error)return toast(error.message);k.mesa=data;save();xsave()}
+await MZ.load();const m=(MZ.L||[]).find(y=>y.mesas.id===k.mesa);if(!m)return toast('Não encontrei esta campanha na sua conta.');
+const u=location.origin+location.pathname+'#mesa='+m.mesas.codigo;
+modal(`<h2>Convidar para ${esc(k.nome)}</h2><input id="cvu" readonly value="${esc(u)}" onclick="this.select()"><p><button class="b" onclick="MZ.cc($('#cvu').value)">Copiar link</button> <button class="b o" onclick="closeM()">Fechar</button></p>${m.mesas.tem_senha?'<p>O convidado também precisa da senha.</p>':''}`)}finally{b.disabled=false}},
+async entrar(){const{data,error}=await MZ.s.rpc('entrar_mesa',{p_codigo:pend,p_senha:$('#cvs').value,p_nome:MZ.nm()});if(error)return toast(error.message);fim();toast(data==='pendente'?'Pedido enviado. Aguarde o mestre aprovar.':'Você entrou na campanha.');await MZ.load();go('mesas')}};
+setInterval(()=>{
+if(pend&&!shown&&MZ.u){shown=1;modal(`<h2>Você recebeu um convite</h2><p>Entrar na campanha com o código <b>${esc(pend)}</b>?</p><label>Senha (se houver)</label><input id="cvs" type="password"><p><button class="b" onclick="CV.entrar()">Entrar na campanha</button> <button class="b o" onclick="CV.fim()">Recusar</button></p>`)}
+const k=camp(),app=$('#app'),e=$('#cvl');if(!k){e&&e.remove();return}if(e)return;
+const d=document.createElement('div');d.id='cvl';d.className='card';d.innerHTML='<h2>Convidar jogadores</h2><button class="b" onclick="CV.link(this)">Convidar por link</button>';app.prepend(d)},700);
+})();
+</script>
+<script>/* Grimório -> ficha: inclui os agentes; detalhes na ficha v1.2 */
+(()=>{
+const agentes=()=>(S.chars||[]).map(a=>{const on=a.id===S.act,d=on?{c:S.c,known:S.known}:a.d;return d&&{id:a.id,c:d.c,known:d.known||(d.known=[])}}).filter(Boolean);
+window.lAdd=id=>{const A=agentes(),F=XS.fichas.filter(f=>f.sys==='v12'),it=(n,f)=>`<div class="item"><div style="flex:1">${esc(n||'Sem nome')}</div><button class="b" onclick="${f}">Adicionar à ficha</button></div>`;
+modal(`<h2>Adicionar a qual ficha?</h2>${A.map(a=>it(a.c.nome,`ritAg('${id}','${a.id}')`)).join('')}${F.map(f=>it(f.d.nome,`l2f('${id}','${f.id}')`)).join('')}${A.length+F.length?'':'<p>Crie uma ficha antes.</p>'}<button class="b o" onclick="closeM()">Fechar</button>`)};
+window.ritAg=(id,aid)=>{const e=XS.cont.find(c=>c.id===id),a=agentes().find(a=>String(a.id)===aid);if(!e||!a)return toast('Não encontrei o ritual ou a ficha.');
+if(a.known.includes(e.nome))return toast('A ficha já conhece este ritual.');
+const min=+(e.x||{}).nexMin||0,add=()=>{a.known.push(e.nome);save();closeM();render();toast(e.nome+' adicionado à ficha.')};
+min>(a.c.nex??5)?ask('NEX mínimo '+min+'% não atendido. Adicionar mesmo assim?',add,'Adicionar'):add()};
+const r0=render;render=function(){r0.apply(this,arguments);
+document.querySelectorAll('#app [onclick^="cast12("]').forEach(b=>{const i=+b.getAttribute('onclick').match(/\d+/)[0],x=cur()?.d.rits[i];if(!x?.id)return;const v=document.createElement('button');v.className='chip';v.textContent='Detalhes';v.onclick=()=>rDet(x.id);b.before(v)})};
+})();
+</script>
+<style>
+.ars header{border-bottom:2px solid var(--blood);margin-bottom:10px}.ars header small{color:var(--gold)}.ars h2{margin:2px 0;font-size:22px}.ars header p{margin:0 0 8px;color:var(--mute);font-size:13px}
+.ars nav{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.ars nav button{flex:0 0 72px;background:none;color:var(--mute);border:1px solid #8884;padding:8px 2px;font-size:11px;cursor:pointer}.ars nav i{display:block;font-style:normal;font-size:20px}.ars nav .on{color:var(--txt);border-color:var(--blood);background:#c0262f26}
+.ars article{--k:#8a8a93;position:relative;margin:10px 0;padding:12px;border:1px solid #8883;border-top:3px solid var(--k);background:linear-gradient(160deg,color-mix(in srgb,var(--k) 16%,transparent),transparent 60%)}
+.ars article[hidden]{display:none}.ars [data-c="Arma"]{--k:#c0262f}.ars [data-c="Munição"]{--k:#b8892f}.ars [data-c="Proteção"]{--k:#3f7f93}.ars [data-c="Acessório"]{--k:#4f8a5b}.ars [data-c="Item paranormal"]{--k:#8a3ffc}
+.ars h3{margin:0;padding-right:84px;font-size:18px}.ars .tp{font-size:12px;color:var(--mute)}.ars dl{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0}.ars dt{font-size:11px;color:var(--mute)}.ars dd{margin:0;font-weight:700;font-size:16px}
+.ars .pega{width:100%;margin-top:8px;padding:10px;background:none;color:var(--txt);border:1px solid var(--k);cursor:pointer}.ars .pega:active{background:var(--k)}
+.ars em{position:absolute;top:10px;right:10px;color:var(--gold);border:2px solid;padding:1px 6px;font:700 11px sans-serif;transform:rotate(4deg)}.ars em:empty{display:none}.ars .pega:disabled{opacity:.5;cursor:default}
+</style>
+<script>/* Grimório imersivo, aberto direto da ficha (agentes e v1.2) */
+(()=>{
+const V=()=>tab==='rpgs'&&XS.env==='v12'&&XS.mod==='pers'&&XS.open?cur():null;
+let L=[],el='';
+const lista=()=>{if(V())return RR().map(c=>{const x=c.x||{};return{id:c.id,n:c.nome,el:x.elem||'Medo',c:x.circ,pe:cst(c),tm:x.exec,al:x.alc,al2:x.alvo,du:x.dur,rs:x.res,rq:x.req,min:+x.nexMin||0,ef:x.efeito||c.descricao}});
+grim();return RIT.map(r=>({n:r.n,el:r.cat,c:r.c,pe:r.pe,tm:r.tm,al:r.al,al2:r.al2,du:r.du,rs:r.rs,rq:r.rq,ef:r.ef||r.vi,r}))};
+const tem=r=>{const f=V();return f?f.d.rits.some(z=>z.id===r.id||z.n===r.n):S.known.includes(r.n)};
+window.RZ={
+open(){L=lista();el='';const f=V(),els=[...new Set(L.map(r=>r.el))];
+modal(`<div class="ars"><header><small>Grimório Paranormal</small><h2>Rituais de ${esc((f?f.d.nome:S.c.nome)||'Agente')}</h2><p id="rzUso" aria-live="polite"></p></header>
+<input id="rzq" placeholder="Pesquisar ritual pelo nome" oninput="RZ.flt()">
+<nav>${['',...els].map(e=>`<button data-f="${esc(e)}" class="${e?'':'on'}" onclick="RZ.flt(this.dataset.f)"><i>${e?CAT[e]?.[1]||'✦':'✦'}</i>${esc(e||'Todos')}</button>`).join('')}</nav>
+${L.map((r,i)=>`<article style="--k:${CAT[r.el]?.[0]||'#8a8a93'}" data-e="${esc(r.el)}" data-n="${esc(String(r.n).toLowerCase())}"><h3>${esc(r.n)}</h3><span class="tp">${esc(r.el)}${r.c?', '+esc(r.c)+'º círculo':''}</span><dl>${[['Custo',r.pe==null?'':r.pe+' PE'],['Execução',r.tm],['Alcance',r.al]].filter(a=>a[1]).map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><details><summary>Ritual completo</summary>${[['Alvo',r.al2],['Duração',r.du],['Resistência',r.rs],['Requisitos',r.rq],['NEX mínimo',r.min?r.min+'%':''],['Efeito',r.ef]].filter(a=>a[1]).map(([a,b])=>`<p><b>${a}:</b> ${esc(b)}</p>`).join('')}</details><button class="pega" onclick="RZ.add(${i})">Adicionar à ficha</button><em></em></article>`).join('')}
+<p id="rzZero" hidden>Nenhum ritual com esse nome. Limpe a busca ou troque o elemento.</p><button class="b o" onclick="closeM()">Fechar</button></div>`);RZ.flt();RZ.uso()},
+flt(e){if(e!==undefined){el=e;document.querySelectorAll('.ars nav button').forEach(b=>b.classList.toggle('on',b.dataset.f===e))}
+const q=$('#rzq').value.toLowerCase();let n=0;document.querySelectorAll('.ars article').forEach(a=>{a.hidden=!a.dataset.n.includes(q)||!!el&&a.dataset.e!==el;a.hidden||n++});$('#rzZero').hidden=!!n},
+uso(){const h=$('#rzUso');if(!h)return;const f=V();h.textContent=`${f?f.d.rits.length:S.known.length} ritual(is) na ficha`;
+document.querySelectorAll('.ars article').forEach((a,i)=>{const t=tem(L[i]),b=a.querySelector('.pega');a.querySelector('em').textContent=t?'Na ficha':'';b.disabled=t;b.textContent=t?'Já está na ficha':'Adicionar à ficha'})},
+add(i){const r=L[i],f=V();if(tem(r))return;
+const ok=()=>{if(f){f.d.rits.push({id:r.id,n:r.n,el:r.el,custo:r.pe||0});xsave()}else{S.known.push(r.n);save()}render();beep(180,.2,'triangle');toast(r.n+' adicionado à ficha.');RZ.uso()};
+if(f){if(r.min>f.d.nv)return toast('Requisito não atendido: NEX mínimo '+r.min+'%.');if(f.camp&&!rOk(f.camp,r.id))return toast('Ritual não liberado nesta campanha.');return ok()}
+const u=unmet(r.r);u.length?ask('Requisitos não atendidos: '+u.join(', ')+'. Adicionar mesmo assim?',()=>{ok();RZ.open()},'Adicionar'):ok()}};
+const r0=render;render=function(){r0.apply(this,arguments);const f=V();if(f&&f.d.tab==='Rituais'&&!$('#rzBtn')){const x=[...document.querySelectorAll('#app p')].find(p=>p.textContent.startsWith('Custo conhecido'));if(x){const b=document.createElement('button');b.id='rzBtn';b.className='b';b.textContent='Adicionar ritual';b.onclick=RZ.open;x.after(b)}}};
+})();
+</script>
+<script>/* Efeitos de voz: microfone -> processamento -> VZ.out -> chamada */
+(()=>{if(typeof VZ==='undefined')return;
+const FX=[['grave','Tons de voz','🔉','Grave','Voz mais grave',{st:-4}],['mgrave','Tons de voz','🕳','Muito grave','Voz profunda',{st:-8}],['agudo','Tons de voz','🔔','Agudo','Voz mais fina',{st:4}],['magudo','Tons de voz','🐭','Muito agudo','Extremamente fina',{st:9}],
+['robo','Robóticos','🤖','Robótico','Voz de máquina',{ring:55}],['dist','Robóticos','⚡','Distorcido','Voz saturada',{dist:.7}],
+['demo','Paranormais','😈','Demônio','Profunda e sombria',{st:-6,dist:.25,rev:.35,bass:6}],['monstro','Paranormais','👹','Monstro','Rosnado enorme',{st:-9,ring:30,bass:8,dist:.2}],['alien','Paranormais','👽','Alienígena','Futurista',{st:5,ring:140,echo:.25}],['fantasma','Paranormais','👻','Fantasma','Trêmula e distante',{st:2,trem:6,rev:.7,hp:350}],
+['radio','Ambientais','📻','Rádio','Comunicador',{hp:500,lp:2800,dist:.3}],['mega','Ambientais','📢','Megafone','Alto-falante',{hp:700,lp:4000,dist:.55}],['eco','Ambientais','🔁','Eco','Repetição',{echo:.55}],['caverna','Ambientais','🪨','Caverna','Reverberação grande',{rev:.9,echo:.2}]];
+const K='void_voz';let cfg={};try{cfg=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
+let sel=[],combo=false,live=null,dest=null,prev=null,vol=.8,loaded=new WeakMap();
+const WK=`registerProcessor('pitch',class extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'r',defaultValue:1}]}constructor(){super();this.b=new Float32Array(8192);this.w=0;this.p=0}
+process([i],[o],a){const x=i[0],y=o[0],r=a.r[0],W=2048,b=this.b;for(let n=0;n<y.length;n++){b[this.w]=x?x[n]:0;this.p=(this.p+(1-r)/W+1)%1;let s=0;for(const h of[0,.5]){const q=(this.p+h)%1,d=(this.w-q*W+8192)%8192,j=d|0,f=d-j;s+=(b[j]*(1-f)+b[(j+1)%8192]*f)*Math.sin(Math.PI*q)**2}y[n]=s;this.w=(this.w+1)%8192}for(let c=1;c<o.length;c++)o[c].set(y);return true}})`;
+const ac=()=>{VZ.ac=VZ.ac||new AudioContext();VZ.ac.resume();return VZ.ac};
+const ready=c=>{if(!loaded.has(c))loaded.set(c,c.audioWorklet.addModule(URL.createObjectURL(new Blob([WK],{type:'text/javascript'}))));return loaded.get(c)};
+const key=()=>[...sel].sort().join('+');
+const conf=()=>cfg[key()]||(cfg[key()]={int:1,st:0,bass:0,treble:0,echo:0,dist:0});
+function params(){const c=conf(),p={st:0,ring:0,dist:0,echo:0,rev:0,trem:0,hp:0,lp:20000,bass:0,treble:0};
+sel.forEach(id=>{const q=FX.find(f=>f[0]===id)[5];for(const k in q)p[k]=k==='st'||k==='bass'?p[k]+q[k]:k==='lp'?Math.min(p[k],q[k]):Math.max(p[k],q[k])});
+const i=c.int;p.st=p.st*i+c.st;p.bass=p.bass*i+c.bass;p.treble=c.treble;for(const k of['dist','echo','rev'])p[k]*=i;p.echo=Math.min(1,p.echo+c.echo);p.dist=Math.min(1,p.dist+c.dist);p.mix=i;p.hp*=i;p.lp=20000-(20000-p.lp)*i;return p}
+function build(c,input,output){const p=params(),all=[input],osc=[],N=(n,o={})=>{for(const k in o)n[k]&&n[k].value!==undefined?n[k].value=o[k]:n[k]=o[k];all.push(n);return n};
+let x=input;const chain=n=>{x.connect(n);x=n};
+if(p.st){const w=N(new AudioWorkletNode(c,'pitch'));w.parameters.get('r').value=2**(p.st/12);chain(w)}
+for(const[type,frequency,gain]of[['lowshelf',200,p.bass],['highshelf',3000,p.treble],['highpass',Math.max(10,p.hp),0],['lowpass',Math.min(p.lp,c.sampleRate/2-100),0]])chain(N(c.createBiquadFilter(),{type,frequency,gain}));
+const lfo=(hz,depth,param)=>{const o=N(c.createOscillator(),{frequency:hz}),g=N(c.createGain(),{gain:depth});o.connect(g);g.connect(param);o.start();osc.push(o)};
+if(p.ring){const g=N(c.createGain(),{gain:1-p.mix});lfo(p.ring,p.mix*1.4,g.gain);chain(g)}
+if(p.trem){const g=N(c.createGain(),{gain:1-.35*p.mix});lfo(p.trem,.35*p.mix,g.gain);chain(g)}
+if(p.dist){const k=p.dist*40,curve=Float32Array.from({length:1024},(_,i)=>{const v=i/511.5-1;return(1+k)*v/(1+k*Math.abs(v))});chain(N(c.createWaveShaper(),{curve,oversample:'2x'}));chain(N(c.createGain(),{gain:1-.45*p.dist}))}
+const out=N(c.createDynamicsCompressor());x.connect(out);
+if(p.echo){const d=N(c.createDelay(1),{delayTime:.24}),f=N(c.createGain(),{gain:p.echo*.6}),g=N(c.createGain(),{gain:p.echo*.8});x.connect(d);d.connect(f);f.connect(d);d.connect(g);g.connect(out)}
+if(p.rev){const b=c.createBuffer(2,c.sampleRate*2.2,c.sampleRate);for(let h=0;h<2;h++){const a=b.getChannelData(h);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**3}const v=N(c.createConvolver(),{buffer:b}),g=N(c.createGain(),{gain:p.rev*.7});x.connect(v);v.connect(g);g.connect(out)}
+out.connect(output);return{off(){osc.forEach(o=>o.stop());input.disconnect();all.slice(1).forEach(n=>n.disconnect())}}}
+const stopLive=()=>{live?.off();live=null};
+const out0=VZ.out;VZ.out=()=>{const raw=VZ.ls;if(!raw||!sel.length){stopLive();return out0()}
+const c=ac(),k=raw.id+key()+JSON.stringify(conf());
+if(!dest||dest.context!==c)dest=c.createMediaStreamDestination();
+if(!live||live.k!==k){stopLive();live=build(c,c.createMediaStreamSource(raw),dest);live.k=k}
+VZ.ls=dest.stream;try{return out0()}finally{VZ.ls=raw}};
+async function apply(){try{await ready(ac())}catch(e){sel=[];toast('Este navegador não suporta os efeitos de voz. Voz original mantida.')}
+try{localStorage.setItem(K,JSON.stringify(cfg))}catch(e){}
+Object.values(VZ.pc).forEach(VZ.feed);if(!VZ.sala||!VZ.ls)stopLive();if(prev)rebuild();draw()}
+const rebuild=()=>{prev.fx?.off();prev.src.disconnect();prev.fx=sel.length?build(VZ.ac,prev.src,prev.gain):(prev.src.connect(prev.gain),null);prev.src.connect(prev.an)};
+function stopTest(){if(!prev)return;const p=prev;prev=null;clearInterval(p.t);p.fx?.off();p.src.disconnect();p.gain.disconnect();p.s.getTracks().forEach(t=>t.stop());if(p.mic&&VZ.sala)VZ.setMic(true);draw()}
+async function test(){if(prev)return stopTest();let s;const c=ac();try{await ready(c);s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){return toast('Não consegui abrir o microfone. Permita o acesso no navegador.')}
+const mic=!!(VZ.sala&&VZ.mic);if(mic)VZ.setMic(false);
+prev={s,mic,src:c.createMediaStreamSource(s),gain:c.createGain(),an:c.createAnalyser()};prev.gain.gain.value=vol;prev.gain.connect(c.destination);rebuild();
+const b=new Uint8Array(prev.an.fftSize);prev.t=setInterval(()=>{prev.an.getByteTimeDomainData(b);const m=$('#vfm');if(m)m.value=Math.max(...b)-128},100);draw()}
+const P=document.createElement('aside');P.id='vfx';P.hidden=true;const B=document.createElement('button');B.id='vfxb';B.textContent='✨ Efeitos de voz';document.body.append(B,P);
+function draw(){B.classList.toggle('on',!!sel.length);if(P.hidden)return;const c=conf(),y=P.scrollTop,sl=(k,l,a,b,s)=>`<label>${l}<input type="range" min="${a}" max="${b}" step="${s}" value="${c[k]}" data-k="${k}"></label>`;
+P.innerHTML=`<header><h2>Efeitos de voz</h2><button data-a="x" aria-label="Fechar">✕</button></header><button class="w ${sel.length?'':'on'}" data-a="orig">Voz original</button><button class="w ${combo?'on':''}" data-a="combo">Personalizado: combinar efeitos ${combo?'(ligado)':'(desligado)'}</button>
+${[...new Set(FX.map(f=>f[1]))].map(g=>`<h3>${g}</h3><div class="g">${FX.filter(f=>f[1]===g).map(([id,,i,n,d])=>`<button data-fx="${id}" aria-pressed="${sel.includes(id)}" class="${sel.includes(id)?'on':''}"><i>${i}</i><b>${n}</b><small>${d}</small></button>`).join('')}</div>`).join('')}
+${sel.length?`<h3>Ajustes</h3>${sl('int','Intensidade',0,1,.05)}${sl('st','Tom',-6,6,1)}${sl('bass','Graves',-12,12,1)}${sl('treble','Agudos',-12,12,1)}${sl('echo','Eco',0,1,.05)}${sl('dist','Distorção',0,1,.05)}`:''}
+<h3>Testar</h3><button class="w ${prev?'on':''}" data-a="test">${prev?'Parar prévia':'Testar voz'}</button><p>${prev?'🔴 Microfone ativo. Sua prévia não vai para a chamada.':'Use fones de ouvido. Durante o teste, seu microfone na chamada fica mudo.'}</p><meter id="vfm" min="0" max="100"></meter><label>Volume da prévia<input type="range" min="0" max="1" step=".05" value="${vol}" data-k="vol"></label>`;P.scrollTop=y}
+B.onclick=()=>{P.hidden=!P.hidden;draw()};
+P.onclick=e=>{const b=e.target.closest('button');if(!b)return;const{a,fx}=b.dataset;
+if(a==='x'){P.hidden=true;return stopTest()}if(a==='test')return test();if(a==='combo'){combo=!combo;if(!combo)sel=sel.slice(-1)}else if(a==='orig')sel=[];else if(fx)sel=sel.includes(fx)?sel.filter(i=>i!==fx):combo?[...sel,fx]:[fx];apply()};
+P.onchange=e=>{const k=e.target.dataset.k;if(!k)return;if(k==='vol'){vol=+e.target.value;if(prev)prev.gain.gain.value=vol;return}conf()[k]=+e.target.value;apply()};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!P.hidden){P.hidden=true;stopTest()}});
+setInterval(()=>{B.hidden=!(VZ.sala||tab==='mesas');if(!VZ.sala)stopLive()},800);
+window.VFX={set:a=>{sel=a;return apply()}};
+})();
+</script>
+<style>
+#vfxb{position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2147483000;background:#2a1747;color:#fff;border:1px solid #9b5cff;border-radius:28px;padding:12px 16px;cursor:pointer}#vfxb.on{background:#7c3aed}#vfxb[hidden],#vfx[hidden]{display:none}
+#vfx{position:fixed;z-index:2147483001;right:0;top:0;bottom:0;width:360px;overflow-y:auto;box-sizing:border-box;padding:14px;background:#120d1c;color:#eee;border-left:1px solid #7c3aed;animation:vfin .2s}@keyframes vfin{from{opacity:0;transform:translateY(16px)}}
+#vfx header{display:flex;justify-content:space-between;align-items:center}#vfx h2{margin:0;font-size:20px}#vfx h3{font-size:13px;color:#b794ff;margin:14px 0 6px}#vfx .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#vfx button{background:#1d1530;color:#eee;border:1px solid #7c3aed55;border-radius:14px;padding:12px;cursor:pointer}#vfx button.on{background:#4c1d95;border-color:#b794ff}#vfx i{display:block;font-style:normal;font-size:24px}#vfx small{display:block;color:#bbb}#vfx .w{width:100%;margin-top:8px}#vfx label{display:block;margin:8px 0}#vfx input,#vfx meter{width:100%;accent-color:#9b5cff}
+@media(max-width:700px){#vfx{top:auto;left:0;width:auto;height:68vh;border:0;border-top:1px solid #7c3aed;border-radius:20px 20px 0 0}}
+</style>
+<script>
+/* ===== Voz: efeitos em tempo real ===== */
+(()=>{if(typeof VZ==='undefined')return;
+/* id: [categoria,ícone,nome,descrição, semitons,anel(Hz),distorção,banda,oscilação,tremor(Hz),eco,reverb, grave(dB),agudo(dB)] */
+const F={
+grave:[0,'🔉','Grave','Voz mais grave',-4],mgrave:[0,'🌑','Muito grave','Voz profunda',-7,0,0,0,0,0,0,0,4],
+agudo:[0,'🔔','Agudo','Voz mais fina',4],magudo:[0,'🐭','Muito agudo','Extremamente aguda',9],
+robo:[1,'🤖','Robótico','Voz metálica de máquina',0,55],dist:[1,'⚡','Distorcido','Som saturado',0,0,.6],
+demo:[2,'😈','Demônio','Profunda e sombria',-7,0,.2,0,0,0,0,.3,6,-4],monstro:[2,'👹','Monstro','Rosnado monstruoso',-9,0,.4,0,0,28,0,.1,5,-3],
+alien:[2,'👽','Alienígena','Voz de outro mundo',3,140,0,0,.5],fantasma:[2,'👻','Fantasma','Misteriosa e sobrenatural',2,0,0,0,.8,0,.2,.6,-6,4],
+radio:[3,'📻','Rádio','Comunicação por rádio',0,0,.25,1],mega:[3,'📢','Megafone','Alto-falante',0,0,.5,2],
+eco:[3,'🔁','Eco','Repetições da voz',0,0,0,0,0,0,.6],caverna:[3,'🕳','Caverna','Grande reverberação',0,0,0,0,0,0,.2,.8],
+custom:[4,'🎛','Minha voz','Monte do zero com os controles',0]};
+const CAT=['Tons de voz','Robóticos','Paranormais','Ambientais','Personalizados'];
+let S={};try{S=JSON.parse(localStorage.getItem('veu_fx')||'{}')}catch(e){}
+const cfg=k=>S[k]||(S[k]={i:100,p:0,g:0,a:0,e:0,d:0});
+const on=new Set();let combo=false,cat=0,live=null,test=null,mudo=null,last,tm,vol=.8,loaded=null;
+const ctx=()=>VZ.ac||(VZ.ac=new AudioContext());
+const code=`class P extends AudioWorkletProcessor{
+ constructor(o){super();this.r=o.processorOptions.r;this.W=Math.round(sampleRate*.045);this.b=new Float32Array(this.W*2);this.w=0;this.p=0;this.live=true;this.port.onmessage=()=>this.live=false}
+ read(d){const n=this.b.length,x=(this.w-d+n)%n,i=x|0,f=x-i;return this.b[i]*(1-f)+this.b[(i+1)%n]*f}
+ process(I,O){const i=I[0][0],o=O[0][0],n=this.b.length;for(let k=0;k<o.length;k++){this.b[this.w]=i?i[k]:0;const p=this.p,g=Math.sin(Math.PI*p)**2;
+  o[k]=g*this.read(p*this.W+1)+(1-g)*this.read(((p+.5)%1)*this.W+1);this.p=(p+(1-this.r)/this.W+1)%1;this.w=(this.w+1)%n}return this.live}}
+registerProcessor('veu-pitch',P)`;
+const load=()=>loaded||(loaded=ctx().audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'application/javascript'}))).catch(e=>{loaded=null;throw e}));
+
+function params(){const v={st:0,ring:0,rm:0,d:0,band:0,wob:0,tr:0,tm:0,e:0,rv:0,g:0,a:0};
+ for(const k of on){const f=F[k],c=cfg(k),i=c.i/100,n=x=>(f[x]||0)*i;
+  v.st+=n(4)+c.p;if(f[5]){v.ring=f[5];v.rm=Math.max(v.rm,i)}v.d=Math.max(v.d,n(6),c.d/100);if(f[7]&&i){v.band=f[7]}
+  v.wob=Math.max(v.wob,n(8));if(f[9]){v.tr=f[9];v.tm=i}v.e=Math.max(v.e,n(10),c.e/100);v.rv=Math.max(v.rv,n(11));v.g+=n(12)+c.g;v.a+=n(13)+c.a}
+ return v}
+
+function chain(src,v){const c=ctx(),nodes=[],osc=[],N=(t,set)=>{const n=c['create'+t]();set&&set(n);nodes.push(n);return n};
+ let x=src,pw=null;const to=n=>{x.connect(n);x=n};
+ const lfo=(hz,amt,par)=>{const o=N('Oscillator',o=>o.frequency.value=hz),g=N('Gain',g=>g.gain.value=amt);o.connect(g);g.connect(par);o.start();osc.push(o)};
+ const filt=(type,hz,db)=>to(N('BiquadFilter',f=>{f.type=type;f.frequency.value=hz;if(db!=null)f.gain.value=db}));
+ const sum=()=>N('Gain');
+ if(v.st){pw=new AudioWorkletNode(c,'veu-pitch',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',processorOptions:{r:2**(v.st/12)}});nodes.push(pw);to(pw)}
+ if(v.rm){const dry=N('Gain',g=>g.gain.value=1-v.rm),ring=N('Gain',g=>g.gain.value=0),m=sum();lfo(v.ring,v.rm*1.6,ring.gain);x.connect(dry);x.connect(ring);dry.connect(m);ring.connect(m);x=m}
+ if(v.wob){const d=N('Delay',d=>d.delayTime.value=.012);lfo(5,.004*v.wob,d.delayTime);to(d)}
+ if(v.tm){const t=N('Gain',g=>g.gain.value=1-v.tm*.4);lfo(v.tr,v.tm*.4,t.gain);to(t)}
+ if(v.band){filt('highpass',v.band===1?500:700);filt('lowpass',v.band===1?2800:3800);if(v.band===2)filt('peaking',1700,9)}
+ if(v.d){const k=v.d*40,q=new Float32Array(1024);for(let i=0;i<1024;i++){const s=i/511.5-1;q[i]=(1+k)*s/(1+k*Math.abs(s))}to(N('WaveShaper',w=>{w.curve=q;w.oversample='2x'}));to(N('Gain',g=>g.gain.value=1-v.d*.55))}
+ filt('lowshelf',250,v.g);filt('highshelf',3000,v.a);
+ if(v.e){const m=sum(),d=N('Delay',d=>d.delayTime.value=.26),fb=N('Gain',g=>g.gain.value=Math.min(.65,v.e*.65)),w=N('Gain',g=>g.gain.value=v.e);x.connect(m);x.connect(d);d.connect(fb);fb.connect(d);d.connect(w);w.connect(m);x=m}
+ if(v.rv){const len=c.sampleRate*(1+2*v.rv)|0,b=c.createBuffer(2,len,c.sampleRate);for(let j=0;j<2;j++){const a=b.getChannelData(j);for(let i=0;i<len;i++)a[i]=(Math.random()*2-1)*(1-i/len)**3}
+  const m=sum(),r=N('Convolver',r=>r.buffer=b),w=N('Gain',g=>g.gain.value=v.rv);x.connect(m);x.connect(r);r.connect(w);w.connect(m);x=m}
+ to(N('DynamicsCompressor',k=>{k.threshold.value=-10;k.ratio.value=12}));
+ return{out:x,stop(){try{src.disconnect()}catch(e){}pw&&pw.port.postMessage(0);osc.forEach(o=>o.stop());nodes.forEach(n=>n.disconnect())}}}
+
+const drop=()=>{if(live){live.ch&&live.ch.stop();live.dest.stream.getTracks().forEach(t=>t.stop());live=null}};
+/* chamada por VZ.out(): devolve a faixa do microfone que será transmitida */
+VZ.fx=m=>{if(!m)return m;
+ if(test){mudo=mudo||ctx().createMediaStreamDestination();return mudo.stream.getAudioTracks()[0]}
+ if(!on.size){drop();return m}
+ try{const c=ctx();if(!live){const dest=c.createMediaStreamDestination(),gate=c.createGain();gate.connect(dest);live={dest,gate}}
+  if(live.m!==m){live.ch&&live.ch.stop();live.src=c.createMediaStreamSource(new MediaStream([m]));live.ch=chain(live.src,params());live.ch.out.connect(live.gate);live.m=m}
+  live.gate.gain.value=VZ.mic&&VZ.pf(VZ.id()).falar!==false?1:0;
+  return live.dest.stream.getAudioTracks()[0]
+ }catch(e){console.error(e);drop();on.clear();toast('O efeito falhou. Voltando à voz original.');ui();return m}};
+
+const feed=()=>{if(!VZ.sala)return;const t=VZ.out();if(t!==last){last=t;Object.values(VZ.pc).forEach(VZ.feed)}};
+function apply(){try{localStorage.setItem('veu_fx',JSON.stringify(S))}catch(e){}
+ const v=params();
+ if(live&&live.ch){live.ch.stop();live.ch=chain(live.src,v);live.ch.out.connect(live.gate)}
+ if(test){test.ch.stop();test.ch=chain(test.src,v);test.ch.out.connect(test.g)}
+ feed()}
+async function pick(k){try{ctx().resume();if(k){await load()}}catch(e){return toast('Este navegador não suporta os efeitos de voz. Atualize-o e tente de novo.')}
+ if(!k)on.clear();else if(on.has(k))on.delete(k);else{if(!combo)on.clear();on.add(k)}
+ apply();ui()}
+const stopTest=()=>{if(!test)return;clearInterval(test.iv);test.ch.stop();test.g.disconnect();test.t.stop();test=null;feed();ui()};
+async function startTest(){if(test)return stopTest();const m=VZ.ls&&VZ.ls.getAudioTracks()[0];
+ if(!m)return toast('Microfone sem acesso. Permita o microfone nas configurações do navegador e entre de novo na sala.');
+ try{const c=ctx();await c.resume();await load();const t=m.clone();t.enabled=true;const src=c.createMediaStreamSource(new MediaStream([t])),g=c.createGain(),an=c.createAnalyser(),b=new Uint8Array(an.fftSize);
+  g.gain.value=vol;g.connect(c.destination);const ch=chain(src,params());ch.out.connect(g);const tap=c.createMediaStreamSource(new MediaStream([t]));tap.connect(an);
+  test={t,src,g,ch,iv:setInterval(()=>{an.getByteTimeDomainData(b);let x=0;for(const y of b)x=Math.max(x,Math.abs(y-128));const e=document.getElementById('fxlv');if(e)e.value=x},80)};
+  feed();ui()}catch(e){console.error(e);toast('Não foi possível iniciar o teste.')}}
+
+const st=document.createElement('style');st.textContent=`
+#fxp{position:fixed;z-index:9999;top:0;right:0;bottom:0;width:360px;overflow-y:auto;box-sizing:border-box;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:var(--panel,#131315);color:var(--paper,#ddd);border-left:1px solid #8b5cf6;animation:fxin .2s ease}
+#fxp[hidden]{display:none}@keyframes fxin{from{opacity:0;transform:translateY(16px)}}
+#fxp button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#333);border-radius:12px;padding:10px;min-height:44px;cursor:pointer}
+#fxp button[aria-pressed=true]{background:#5b32a8;border-color:#a78bfa;color:#fff}
+#fxp .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#fxp .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}#fxp .g button{text-align:left}#fxp small{display:block;opacity:.75}
+#fxp label{display:block;margin:6px 0;font-size:13px}#fxp input[type=range]{width:100%;accent-color:#8b5cf6}
+@media(max-width:700px){#fxp{top:auto;left:0;width:auto;max-height:68vh;border-left:0;border-top:1px solid #8b5cf6;border-radius:18px 18px 0 0}}
+@media(prefers-reduced-motion:reduce){#fxp{animation:none}}`;
+const P=document.createElement('div');P.id='fxp';P.hidden=true;P.setAttribute('role','dialog');P.setAttribute('aria-label','Efeitos de voz');
+document.head.append(st);document.body.append(P);
+const R=(k,p,n,min,max)=>`<label>${n}<input type="range" data-k="${k}" data-p="${p}" min="${min}" max="${max}" value="${cfg(k)[p]}"></label>`;
+function ui(){const y=P.scrollTop;P.innerHTML=`<div class="r"><b style="flex:1">Efeitos de voz</b><button data-a="x" aria-label="Fechar">✕</button></div>
+<div class="r"><button data-a="orig" aria-pressed="${!on.size}">🎙 Voz original</button><button data-a="combo" aria-pressed="${combo}">➕ Combinar</button></div>
+<div class="r">${CAT.map((n,i)=>`<button data-c="${i}" aria-pressed="${i===cat}">${n}</button>`).join('')}</div>
+<div class="g">${Object.entries(F).filter(([k,f])=>f[0]===cat).map(([k,f])=>`<button data-f="${k}" aria-pressed="${on.has(k)}">${f[1]} <b>${f[2]}</b><small>${f[3]}</small><small>${on.has(k)?'Ativado. Toque para desativar':'Toque para ativar'}</small></button>`).join('')}</div>
+${[...on].map(k=>`<div style="border-top:1px solid var(--line,#333);margin-top:10px"><p><b>${F[k][1]} ${F[k][2]}</b></p>${R(k,'i','Intensidade',0,100)}${R(k,'p','Tom',-8,8)}${R(k,'g','Graves',-12,12)}${R(k,'a','Agudos',-12,12)}${R(k,'e','Eco',0,100)}${R(k,'d','Distorção',0,100)}</div>`).join('')}
+<div class="r"><button data-a="test" aria-pressed="${!!test}">${test?'⏹ Parar teste':'▶ Testar voz'}</button></div>
+${test?'<label>🔴 Microfone ativo<meter id="fxlv" min="0" max="90" style="width:100%"></meter></label>':''}
+<label>Volume do teste<input type="range" data-a="vol" min="0" max="100" value="${vol*100}"></label>
+<small>Durante o teste, os outros não ouvem seu microfone. Use fones para evitar microfonia.</small>`;P.scrollTop=y}
+const close=()=>{stopTest();P.hidden=true};
+P.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.f)pick(d.f);else if(d.c){cat=+d.c;ui()}else if(d.a==='orig')pick();else if(d.a==='combo'){combo=!combo;if(!combo&&on.size>1){const k=[...on].pop();on.clear();on.add(k);apply()}ui()}else if(d.a==='test')startTest();else if(d.a==='x')close()};
+P.oninput=e=>{const t=e.target,d=t.dataset;if(d.a==='vol'){vol=t.value/100;if(test)test.g.gain.value=vol;return}if(!d.k)return;cfg(d.k)[d.p]=+t.value;clearTimeout(tm);tm=setTimeout(apply,90)};
+const open=()=>{if(!VZ.sala)return toast('Entre em uma sala de voz para usar os efeitos.');ui();P.hidden=false};
+VZ.fxOpen=open;
+const dock=VZ.dock;VZ.dock=(...a)=>{dock(...a);const bar=document.getElementById('vzb');if(bar&&!document.getElementById('vzfx')){const b=document.createElement('button');b.id='vzfx';b.className='x';b.textContent='🎭';b.title='Efeitos de voz';b.setAttribute('aria-label','Efeitos de voz');b.onclick=()=>P.hidden?open():close();bar.insertBefore(b,document.getElementById('vzd'))}};
+const hv=VZ.hVoz;VZ.hVoz=(...a)=>(VZ.sala?'<div class="card"><button class="btn" onclick="VZ.fxOpen()">🎭 Efeitos de voz</button></div>':'')+hv(...a);
+const mic=VZ.setMic;VZ.setMic=(...a)=>{const r=mic(...a);feed();return r};
+setInterval(()=>{if(VZ.sala)feed();else{if(test||live||on.size){stopTest();drop();on.clear()}P.hidden=true;last=undefined}},300);
+const wake=()=>{if(VZ.sala&&VZ.ac&&VZ.ac.state!=='running')VZ.ac.resume()};
+addEventListener('pointerdown',wake);document.addEventListener('visibilitychange',wake);
+})();
+</script>
+<script>
+/* ===== Convites de campanha por link ===== */
+(()=>{if(typeof MZ==='undefined')return;
+const K='veu_link';let tok='',mesa='',nome='';
+const MSG={invalido:'Este convite é inválido.',expirado:'Este convite expirou.',ja:'Você já participa desta campanha.',fechado:'Esta campanha não está aceitando novos participantes.',pendente:'Pedido enviado. Aguarde o mestre aprovar.',entrou:'Você entrou na campanha com sucesso.'};
+const parse=t=>(String(t).trim().match(/(?:#convite=|^)([a-f0-9]{32})$/i)||[])[1]?.toLowerCase();
+const url=t=>location.origin+location.pathname+'#convite='+t;
+const forget=()=>{tok='';try{localStorage.removeItem(K)}catch(e){}if(/convite=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)};
+const msg=t=>{const e=document.getElementById('ivm');e?e.textContent=t:toast(t)};
+const rpc=async(f,a)=>{const{data,error}=await MZ.s.rpc(f,a);if(error)throw Error(/PGRST202|schema cache/i.test(error.code+error.message)?'Os convites ainda não foram ativados no servidor.':error.message);return data};
+const goto=async id=>{closeM();tab='mesas';await MZ.load();nav();MZ.open(id)};
+function join(v=''){modal(`<h2>Entrar em uma campanha</h2><p>Insira o link de convite compartilhado pelo mestre para participar da campanha.</p><input id="ivl" placeholder="Link de convite" aria-label="Link de convite" autocomplete="off" value="${esc(v)}" style="width:100%"><div id="ivx"></div><p id="ivm" role="status"></p><p><button class="b o" data-iv="colar">📋 Colar</button> <button class="b" data-iv="ver">Entrar na campanha</button> <button class="b o" data-iv="fechar">Cancelar</button></p>`)}
+async function check(sim){const v=document.getElementById('ivl').value,t=parse(v);if(!t)return msg('Este convite é inválido. Cole o link completo.');
+ if(!MZ.u){try{localStorage.setItem(K,t)}catch(e){}closeM();toast('Entre na sua conta para aceitar o convite.');return go('conta')}
+ msg('Consultando…');const s=document.getElementById('ivs');
+ const r=await rpc('conv_entrar',{p_token:t,p_confirmar:!!sim,p_senha:s?s.value:'',p_nome:MZ.nm()});
+ if(r.estado==='ok'){msg('Campanha encontrada!');document.getElementById('ivx').innerHTML=`<p>Participar de <b>${esc(r.nome)}</b> como jogador?</p>${r.senha?'<input id="ivs" type="password" placeholder="Senha da campanha" aria-label="Senha da campanha">':''}<p><button class="b" data-iv="sim">Confirmar entrada</button></p>`;return}
+ forget();toast(MSG[r.estado]);msg(MSG[r.estado]);if(r.estado==='entrou'||r.estado==='ja')await goto(r.mesa)}
+async function panel(acao='ver',id=null){const h=+document.getElementById('ivh')?.value||null,n=+document.getElementById('ivn')?.value||null;
+ const r=await rpc('conv_painel',{p_mesa:String(mesa),p_acao:acao,p_id:id,p_horas:h,p_limite:n});
+ modal(`<h2>Convites de ${esc(nome)}</h2><label>Validade</label><select id="ivh"><option value="24">24 horas</option><option value="168" selected>7 dias</option><option value="720">30 dias</option><option value="1">1 hora</option><option value="">Sem expiração</option></select><label>Limite de usos (vazio = sem limite)</label><input id="ivn" type="number" min="1"><p><button class="b" data-iv="criar">Gerar link</button> <button class="b o" data-iv="alternar">${r.aceita?'Pausar entradas':'Reabrir entradas'}</button></p>${r.aceita?'':'<p>As entradas por convite estão pausadas.</p>'}${r.links.map(l=>`<div class="card"><input readonly aria-label="Link" value="${esc(url(l.token))}" style="width:100%"><small>${l.usos}${l.limite?' de '+l.limite:''} uso(s). ${l.expira?'Expira em '+new Date(l.expira).toLocaleString('pt-BR'):'Sem expiração'}</small><p><button class="b" data-iv="copiar" data-t="${l.token}">Copiar</button> <button class="b o" data-iv="enviar" data-t="${l.token}">Compartilhar</button> <button class="b o" data-iv="revogar" data-id="${l.id}">Revogar</button></p></div>`).join('')||'<p>Nenhum convite ativo. Gere um link.</p>'}<button class="b o" data-iv="fechar">Fechar</button>`)}
+const manage=(id,n)=>{mesa=id;nome=n;return panel().catch(e=>toast(e.message))};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-iv]');if(!b)return;const a=b.dataset.iv,d=b.dataset;
+ try{b.disabled=true;
+  if(a==='abrir')join();else if(a==='gerir')await manage(MZ.m.id,MZ.m.nome);else if(a==='fechar'){forget();closeM()}
+  else if(a==='colar'){try{document.getElementById('ivl').value=await navigator.clipboard.readText()}catch(x){msg('Toque e segure no campo para colar.')}}
+  else if(a==='ver'||a==='sim')await check(a==='sim');
+  else if(a==='copiar')MZ.cc(url(d.t));
+  else if(a==='enviar'){if(navigator.share)await navigator.share({title:nome,url:url(d.t)}).catch(()=>0);else MZ.cc(url(d.t))}
+  else await panel(a,d.id||null)
+ }catch(x){msg(x.message)}finally{b.disabled=false}});
+if(window.CV){const old=CV.link;CV.link=(b,c)=>c&&c.mesa&&MZ.u?manage(c.mesa,c.nome):old(b,c)}
+const btn=(cls,a,t)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.dataset.iv=a;b.textContent=t;return b};
+function place(){
+ document.querySelectorAll('button:not([data-ivok])').forEach(b=>{if(!/Criar campanha\s*$/.test(b.textContent)||b.closest('#md'))return;b.dataset.ivok=1;const n=btn(b.className,'abrir','👥 Entrar em campanha');n.dataset.ivok=1;n.style.cssText=b.style.cssText;b.after(' ',n)});
+ const z=document.getElementById('zr'),gm=MZ.u&&MZ.m&&(MZ.m.dono===MZ.u.id||(MZ.L||[]).some(y=>y.mesas.id===MZ.m.id&&y.papel==='mestre'));
+ const g=document.getElementById('ivg');if(z&&gm&&!g){const n=btn('b','gerir','📨 Convites');n.id='ivg';z.before(n)}else if(g&&(!z||!gm))g.remove()}
+new MutationObserver(place).observe(document.body,{childList:true,subtree:true});place();
+try{const h=parse((location.hash.match(/#convite=\w+/)||[''])[0]);if(h)localStorage.setItem(K,h);tok=localStorage.getItem(K)||''}catch(e){}
+if(tok){const i=setInterval(()=>{if(!MZ.u)return;clearInterval(i);if(!tok)return;join(url(tok));check().catch(e=>msg(e.message))},800)}
+})();
 </script>
 </body>
 </html>
