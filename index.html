@@ -974,7 +974,7 @@ tkM(id){const t=MZ.tk.find(x=>x.id===id);modal(`<h2>${esc(t.nome)}</h2><label>Co
 async tkU(id,o){const{error}=o?await MZ.s.from('tokens').update(o).eq('id',id):await MZ.s.from('tokens').delete().eq('id',id);if(error)toast(error.message)},
 mapImg(){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>5e6)return toast('Imagem acima de 5 MB.');const p=MZ.m.id+'/'+Date.now()+'-'+f.name.replace(/[^\w.]/g,'_'),{error}=await MZ.s.storage.from('mesas').upload(p,f);if(error)return toast(error.message);const u=MZ.s.storage.from('mesas').getPublicUrl(p).data.publicUrl,im=new Image();im.onload=()=>MZ.mapSet({img:u,w:Math.min(im.width,4000),h:Math.min(im.height,4000)});im.src=u};i.click()},
 async mapSet(o){const{error}=await MZ.s.from('mapas').upsert({mesa_id:MZ.m.id,...o});if(error)toast(error.message)},
-hMem(){const gm=MZ.gm(),m=MZ.m,dono=m.dono===MZ.u.id;return`<div class="card"><h2>Convite</h2><p>Código: <b style="color:var(--gold);letter-spacing:2px">${m.codigo}</b>${m.tem_senha?' · exige senha':''}</p><button class="b o" onclick="MZ.cc('${m.codigo}')">Copiar código</button> <button class="b o" onclick="MZ.cc(location.href.split('#')[0]+'#mesa=${m.codigo}')">Copiar link</button></div><div class="card"><h2>Membros</h2>${MZ.mem.map(x=>`<div class="item"><div style="flex:1"><b>${MZ.on.includes(x.user_id)?'🟢':'⚪'} ${esc(x.nome)}</b> <span class="tag">${x.papel}</span>${x.status==='pendente'?'<span class="tag" style="color:var(--gold)">pendente</span>':''}</div>${gm&&x.user_id!==m.dono?`${x.status==='pendente'?`<button class="b" onclick="MZ.mb('${x.user_id}',{status:'ativo'})">Aprovar</button>`:`<select style="width:auto" onchange="MZ.mb('${x.user_id}',{papel:this.value})">${['jogador','espectador','mestre'].map(p=>`<option ${p===x.papel?'selected':''}>${p}</option>`).join('')}</select>`}<button class="x" title="Remover" onclick="MZ.kick('${x.user_id}')">✕</button>`:''}</div>`).join('')}</div>${dono?`<button class="b o" onclick="MZ.del()">Excluir mesa</button>`:`<button class="b o" onclick="MZ.quit('${m.id}')">Sair da mesa</button>`}`},
+hMem(){const gm=MZ.gm(),m=MZ.m,dono=m.dono===MZ.u.id;return`<div class="card"><h2>Convite</h2><p>Código: <b style="color:var(--gold);letter-spacing:2px">${m.codigo}</b>${m.tem_senha?' · exige senha':''}</p><button class="b o" onclick="MZ.cc('${m.codigo}')">Copiar código</button> <button class="b o" onclick="ENDERECO.copiar('${m.id}')">Copiar link</button></div><div class="card"><h2>Membros</h2>${MZ.mem.map(x=>`<div class="item"><div style="flex:1"><b>${MZ.on.includes(x.user_id)?'🟢':'⚪'} ${esc(x.nome)}</b> <span class="tag">${x.papel}</span>${x.status==='pendente'?'<span class="tag" style="color:var(--gold)">pendente</span>':''}</div>${gm&&x.user_id!==m.dono?`${x.status==='pendente'?`<button class="b" onclick="MZ.mb('${x.user_id}',{status:'ativo'})">Aprovar</button>`:`<select style="width:auto" onchange="MZ.mb('${x.user_id}',{papel:this.value})">${['jogador','espectador','mestre'].map(p=>`<option ${p===x.papel?'selected':''}>${p}</option>`).join('')}</select>`}<button class="x" title="Remover" onclick="MZ.kick('${x.user_id}')">✕</button>`:''}</div>`).join('')}</div>${dono?`<button class="b o" onclick="MZ.del()">Excluir mesa</button>`:`<button class="b o" onclick="MZ.quit('${m.id}')">Sair da mesa</button>`}`},
 async mb(u,o){const{error}=await MZ.s.from('membros').update(o).eq('mesa_id',MZ.m.id).eq('user_id',u);if(error)toast(error.message)},
 kick(u){ask('Remover este participante da mesa?',async()=>{const{error}=await MZ.s.from('membros').delete().eq('mesa_id',MZ.m.id).eq('user_id',u);if(error)toast(error.message)},'Remover')},
 del(){ask('Excluir a mesa com mapas, fichas e chat? Não dá para desfazer.',async()=>{const{error}=await MZ.s.from('mesas').delete().eq('id',MZ.m.id);if(error)return toast(error.message);MZ.back()},'Excluir')},
@@ -4404,7 +4404,7 @@ async link(b,c){const k=c||camp();if(!k)return;if(!MZ.u){closeM();toast('Entre n
 if(!/^https?:/.test(location.protocol))return toast('Publique o site primeiro: um link de arquivo local não abre para outras pessoas.');
 b.disabled=true;try{if(!k.mesa){const{data,error}=await MZ.s.rpc('criar_mesa_campanha',{p_nome:k.nome,p_sistema:k.system_id||k.sys||'op1',p_autor:MZ.nm()});if(error)return toast(error.message);k.mesa=data;save();xsave()}
 await MZ.load();const m=(MZ.L||[]).find(y=>y.mesas.id===k.mesa);if(!m)return toast('Não encontrei esta campanha na sua conta.');
-const u=location.origin+location.pathname+'#mesa='+m.mesas.codigo;
+const u=await ENDERECO.url(m.mesas.id);if(!u)return;
 modal(`<h2>Convidar para ${esc(k.nome)}</h2><input id="cvu" readonly value="${esc(u)}" onclick="this.select()"><p><button class="b" onclick="MZ.cc($('#cvu').value)">Copiar link</button> <button class="b o" onclick="closeM()">Fechar</button></p>${m.mesas.tem_senha?'<p>O convidado também precisa da senha.</p>':''}`)}finally{b.disabled=false}},
 async entrar(){const{data,error}=await MZ.s.rpc('entrar_mesa',{p_codigo:pend,p_senha:$('#cvs').value,p_nome:MZ.nm()});if(error)return toast(error.message);fim();toast(data==='pendente'?'Pedido enviado. Aguarde o mestre aprovar.':'Você entrou na campanha.');await MZ.load();go('mesas')}};
 setInterval(()=>{
@@ -4680,6 +4680,24 @@ function place(){
 new MutationObserver(place).observe(document.body,{childList:true,subtree:true});place();
 try{const h=parse((location.hash.match(/#convite=\w+/)||[''])[0]);if(h)localStorage.setItem(K,h);tok=localStorage.getItem(K)||''}catch(e){}
 if(tok){const i=setInterval(()=>{if(!MZ.u)return;clearInterval(i);if(!tok)return;join(url(tok));check().catch(e=>msg(e.message))},800)}
+})();
+</script>
+<script>
+/* ===== Endereço exclusivo da campanha: /campanha-ID.mestre.nome (requer veu-enderecos.sql) ===== */
+(()=>{const RX=/\/(campanha-\d+\.mestre\.[a-z0-9]+)\/?$/i,K='veu_end',base=()=>location.pathname.replace(/[^\/]*\/?$/,'');
+let pend='',busy=0;
+try{const h=(location.pathname.match(RX)||[])[1];if(h)localStorage.setItem(K,h);pend=h||localStorage.getItem(K)||''}catch(e){pend=(location.pathname.match(RX)||[])[1]||''}
+const fim=()=>{pend='';try{localStorage.removeItem(K)}catch(e){}if(RX.test(location.pathname))history.replaceState(null,'',base());closeM()};
+window.ENDERECO={fim,
+async url(id){const{data,error}=await MZ.s.rpc('endereco_da_mesa',{p_mesa:String(id)});if(error||!data){toast('Endereço indisponível. Rode o veu-enderecos.sql no Supabase.');return''}return location.origin+base()+data},
+async copiar(id){const u=await this.url(id);if(u)MZ.cc(u)},
+async ver(){const{data:k,error}=await MZ.s.rpc('ver_endereco',{p_endereco:pend});
+ if(error){busy=0;return toast('Não consegui abrir o endereço. Atualize a página.')}
+ if(!k){fim();return toast('Este endereço de campanha não existe.')}
+ if(k.status==='ativo'){fim();go('mesas');return MZ.open(k.id)}
+ modal(`<h2>${esc(k.nome)}</h2><p>Mestre: <b>${esc(k.mestre)}</b><br>${esc(k.sistema)} · ${k.publica?'Pública':'Privada'}</p><p>${esc(k.descr||'')}</p>${k.status==='pendente'?'<p>Seu pedido aguarda a aprovação do mestre.</p>':`${k.tem_senha?'<label>Senha</label><input id="ends" type="password">':k.publica?'':'<p>O mestre precisa aprovar sua entrada.</p>'}<p><button class="b" onclick="ENDERECO.entrar()">Confirmar entrada</button></p>`}<button class="b o" onclick="ENDERECO.fim()">Fechar</button>`)},
+async entrar(){const i=$('#ends'),{data,error}=await MZ.s.rpc('entrar_por_endereco',{p_endereco:pend,p_senha:i?i.value:'',p_nome:MZ.nm()});if(error)return toast(error.message);fim();toast(data==='pendente'?'Pedido enviado. Aguarde o mestre aprovar.':'Você entrou na campanha.');await MZ.load();go('mesas')}};
+if(pend){let avisou=0;const t=setInterval(()=>{if(busy||!pend)return;if(MZ.u){busy=1;clearInterval(t);ENDERECO.ver()}else if(MZ.in&&!avisou){avisou=1;toast('Entre na sua conta para abrir a campanha.');go('conta')}},600)}
 })();
 </script>
 </body>
