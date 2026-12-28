@@ -3009,7 +3009,7 @@ return`<button class="chip" onclick="XS.cur=null;render()">← Campanhas</button
 window.cpSet=(k,v)=>{cg()[k]=v;xsave()};
 window.cpLink=(id,camp)=>{[...XS.fichas,...((XS.b2||{}).f||[])].find(f=>String(f.id)===String(id)).camp=camp;xsave();render()};
 window.cpPick=()=>{const c=cg();modal('<h2>Escolha um agente</h2>'+(F().map(f=>card(f,f.camp===c.id?'<small>Agente já está na campanha</small>':`<button class="b" onclick="closeM();cpLink('${f.id}','${c.id}')">Adicionar</button>`)).join('')||'<p>Crie uma ficha primeiro.</p>'))};
-window.cpInv=()=>{const c=cg();modal(`<h2>Convidar jogadores</h2><p><button class="b" onclick="CV.link(this,cg())">Convidar por link</button></p><p>Código de convite: <b>${esc(c.codigo)}</b></p><button class="b" onclick="navigator.clipboard&&navigator.clipboard.writeText(cg().codigo);toast('Código copiado.')">Copiar código</button><label>Nome do jogador</label><input id="cpj"><button class="b" onclick="const v=$('#cpj').value.trim();if(v){closeM();rpAdd('jog',v)}">Adicionar</button>`)};
+window.cpInv=()=>{const c=cg();modal(`<h2>Convidar jogadores</h2><p><button class="b" onclick="CONVITE.link(this,cg())">Convidar por link</button></p><p>Código de convite: <b>${esc(c.codigo)}</b></p><button class="b" onclick="navigator.clipboard&&navigator.clipboard.writeText(cg().codigo);toast('Código copiado.')">Copiar código</button><label>Nome do jogador</label><input id="cpj"><button class="b" onclick="const v=$('#cpj').value.trim();if(v){closeM();rpAdd('jog',v)}">Adicionar</button>`)};
 window.cpEdit=()=>{const c=cg();modal(`<h2>Editar campanha</h2><label>Nome</label><input id="cpn" value="${esc(c.nome)}"><label>Descrição</label><textarea id="cpd">${esc(c.desc||'')}</textarea><button class="b" onclick="const k=cg();k.nome=$('#cpn').value.trim()||k.nome;k.desc=$('#cpd').value;xsave();closeM();render()">Salvar</button>`)};
 window.cpComb=i=>{const x=(cg().combates||[])[i]||{nome:'Novo combate',vd:0};modal(`<h2>Combate</h2><label>Nome</label><input id="cbn" value="${esc(x.nome)}"><label>VD</label><input id="cbv" type="number" value="${esc(x.vd)}"><button class="b" onclick="const c=cg(),L=c.combates||(c.combates=[]),o={nome:$('#cbn').value,vd:+$('#cbv').value||0};${i===undefined?'L.push(o)':'L['+i+']=o'};xsave();closeM();render()">Salvar</button>`)};
 window.cpCapa=()=>{const e=document.createElement('input'),c=cg();e.type='file';e.accept='image/*';e.onchange=()=>{const u=URL.createObjectURL(e.files[0]),m=new Image;m.onload=()=>{const r=Math.min(1,900/m.width),v=document.createElement('canvas');v.width=m.width*r;v.height=m.height*r;v.getContext('2d').drawImage(m,0,0,v.width,v.height);c.capa=v.toDataURL('image/jpeg',.75);URL.revokeObjectURL(u);xsave();render()};m.src=u};e.click()};
@@ -4399,7 +4399,7 @@ let pend='',shown=0;
 try{const h=(location.hash.match(/mesa=([A-Za-z0-9]+)/)||[])[1];if(h)localStorage.setItem(K,JSON.stringify({c:h,t:Date.now()}));const p=JSON.parse(localStorage.getItem(K)||'null');if(p&&Date.now()-p.t<6048e5)pend=p.c}catch(e){}
 const camp=()=>{try{if(tab==='home'&&HV.v==='c')return vK0(HV.id);if(tab==='rpgs'&&XS.mod==='camps')return cg()}catch(e){}return null};
 const fim=()=>{pend='';MZ.jc='';try{localStorage.removeItem(K)}catch(e){}history.replaceState(null,'',location.pathname+location.search);closeM()};
-window.CV={fim,
+window.CONVITE={fim,
 async link(b,c){const k=c||camp();if(!k)return;if(!MZ.u){closeM();toast('Entre na sua conta para gerar o link.');return go('conta')}
 if(!/^https?:/.test(location.protocol))return toast('Publique o site primeiro: um link de arquivo local não abre para outras pessoas.');
 b.disabled=true;try{if(!k.mesa){const{data,error}=await MZ.s.rpc('criar_mesa_campanha',{p_nome:k.nome,p_sistema:k.system_id||k.sys||'op1',p_autor:MZ.nm()});if(error)return toast(error.message);k.mesa=data;save();xsave()}
@@ -4408,9 +4408,9 @@ const u=location.origin+location.pathname+'#mesa='+m.mesas.codigo;
 modal(`<h2>Convidar para ${esc(k.nome)}</h2><input id="cvu" readonly value="${esc(u)}" onclick="this.select()"><p><button class="b" onclick="MZ.cc($('#cvu').value)">Copiar link</button> <button class="b o" onclick="closeM()">Fechar</button></p>${m.mesas.tem_senha?'<p>O convidado também precisa da senha.</p>':''}`)}finally{b.disabled=false}},
 async entrar(){const{data,error}=await MZ.s.rpc('entrar_mesa',{p_codigo:pend,p_senha:$('#cvs').value,p_nome:MZ.nm()});if(error)return toast(error.message);fim();toast(data==='pendente'?'Pedido enviado. Aguarde o mestre aprovar.':'Você entrou na campanha.');await MZ.load();go('mesas')}};
 setInterval(()=>{
-if(pend&&!shown&&MZ.u){shown=1;modal(`<h2>Você recebeu um convite</h2><p>Entrar na campanha com o código <b>${esc(pend)}</b>?</p><label>Senha (se houver)</label><input id="cvs" type="password"><p><button class="b" onclick="CV.entrar()">Entrar na campanha</button> <button class="b o" onclick="CV.fim()">Recusar</button></p>`)}
+if(pend&&!shown&&MZ.u){shown=1;modal(`<h2>Você recebeu um convite</h2><p>Entrar na campanha com o código <b>${esc(pend)}</b>?</p><label>Senha (se houver)</label><input id="cvs" type="password"><p><button class="b" onclick="CONVITE.entrar()">Entrar na campanha</button> <button class="b o" onclick="CONVITE.fim()">Recusar</button></p>`)}
 const k=camp(),app=$('#app'),e=$('#cvl');if(!k){e&&e.remove();return}if(e)return;
-const d=document.createElement('div');d.id='cvl';d.className='card';d.innerHTML='<h2>Convidar jogadores</h2><button class="b" onclick="CV.link(this)">Convidar por link</button>';app.prepend(d)},700);
+const d=document.createElement('div');d.id='cvl';d.className='card';d.innerHTML='<h2>Convidar jogadores</h2><button class="b" onclick="CONVITE.link(this)">Convidar por link</button>';app.prepend(d)},700);
 })();
 </script>
 <script>/* Grimório -> ficha: inclui os agentes; detalhes na ficha v1.2 */
@@ -4661,7 +4661,7 @@ async function check(sim){const v=document.getElementById('ivl').value,t=parse(v
 async function panel(acao='ver',id=null){const h=+document.getElementById('ivh')?.value||null,n=+document.getElementById('ivn')?.value||null;
  const r=await rpc('conv_painel',{p_mesa:String(mesa),p_acao:acao,p_id:id,p_horas:h,p_limite:n});
  modal(`<h2>Convites de ${esc(nome)}</h2><label>Validade</label><select id="ivh"><option value="24">24 horas</option><option value="168" selected>7 dias</option><option value="720">30 dias</option><option value="1">1 hora</option><option value="">Sem expiração</option></select><label>Limite de usos (vazio = sem limite)</label><input id="ivn" type="number" min="1"><p><button class="b" data-iv="criar">Gerar link</button> <button class="b o" data-iv="alternar">${r.aceita?'Pausar entradas':'Reabrir entradas'}</button></p>${r.aceita?'':'<p>As entradas por convite estão pausadas.</p>'}${r.links.map(l=>`<div class="card"><input readonly aria-label="Link" value="${esc(url(l.token))}" style="width:100%"><small>${l.usos}${l.limite?' de '+l.limite:''} uso(s). ${l.expira?'Expira em '+new Date(l.expira).toLocaleString('pt-BR'):'Sem expiração'}</small><p><button class="b" data-iv="copiar" data-t="${l.token}">Copiar</button> <button class="b o" data-iv="enviar" data-t="${l.token}">Compartilhar</button> <button class="b o" data-iv="revogar" data-id="${l.id}">Revogar</button></p></div>`).join('')||'<p>Nenhum convite ativo. Gere um link.</p>'}<button class="b o" data-iv="fechar">Fechar</button>`)}
-const manage=(id,n)=>{mesa=id;nome=n;return panel().catch(e=>toast(e.message))};
+const manage=(id,n)=>{mesa=id;nome=n;return panel()};
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-iv]');if(!b)return;const a=b.dataset.iv,d=b.dataset;
  try{b.disabled=true;
   if(a==='abrir')join();else if(a==='gerir')await manage(MZ.m.id,MZ.m.nome);else if(a==='fechar'){forget();closeM()}
@@ -4671,7 +4671,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-iv]'
   else if(a==='enviar'){if(navigator.share)await navigator.share({title:nome,url:url(d.t)}).catch(()=>0);else MZ.cc(url(d.t))}
   else await panel(a,d.id||null)
  }catch(x){msg(x.message)}finally{b.disabled=false}});
-if(window.CV){const old=CV.link;CV.link=(b,c)=>c&&c.mesa&&MZ.u?manage(c.mesa,c.nome):old(b,c)}
+if(window.CONVITE){const old=CONVITE.link;CONVITE.link=async(b,c)=>{if(!(c&&c.mesa&&MZ.u))return old(b,c);try{await manage(c.mesa,c.nome)}catch(e){await old(b,c);toast(e.message+' Mostrando o link pelo código da mesa.')}}}
 const btn=(cls,a,t)=>{const b=document.createElement('button');b.type='button';b.className=cls;b.dataset.iv=a;b.textContent=t;return b};
 function place(){
  document.querySelectorAll('button:not([data-ivok])').forEach(b=>{if(!/Criar campanha\s*$/.test(b.textContent)||b.closest('#md'))return;b.dataset.ivok=1;const n=btn(b.className,'abrir','👥 Entrar em campanha');n.dataset.ivok=1;n.style.cssText=b.style.cssText;b.after(' ',n)});
