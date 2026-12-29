@@ -31,14 +31,38 @@ async function sync(){const it=st?.atual;if(!VZ.sala||!it)return solta();
  if(st.pausado){if(pl.on())pl.pause();$v('vbtoque').hidden=true}else if(alvo>=0){const d=pl.dur();if(d&&alvo>d+2)return cmd('fim',{id:it.id});
   if(!pl.on()){pl.seek(alvo);pl.play()}else{parou=Date.now();if(Math.abs(pl.time()-alvo)>2)pl.seek(alvo)}$v('vbtoque').hidden=Date.now()-parou<3000}
  const m=pl.meta();if(metaId!==it.id&&!it.dur&&m.titulo&&pl.dur()){metaId=it.id;cmd('meta',{...m,id:it.id,dur:pl.dur()})}}
+/* ---- playlists ---- */
+function lista(u){let x;try{x=new URL(u)}catch(e){return}const h=x.hostname.replace(/^(www|m|music)\./,'');
+ if(h==='youtube.com'||h==='youtu.be'){const l=x.searchParams.get('list');return /^[\w-]{10,}$/.test(l||'')?{k:'yt',l,video:tipo(u)==='yt'}:undefined}
+ if(h==='soundcloud.com'&&/^\/[^/]+\/sets\//.test(x.pathname))return{k:'sc'}}
+const espera=(f,ms=10000)=>new Promise((ok,no)=>{const t=Date.now(),i=setInterval(()=>{const r=f();if(r){clearInterval(i);ok(r)}else if(Date.now()-t>ms){clearInterval(i);no(Error('tempo'))}},250)});
+async function faixas(u,L){const cx=document.createElement('div');cx.style.cssText='position:fixed;left:-9999px;width:320px;height:200px';document.body.append(cx);
+ try{if(L.k==='yt'){if(!window.YT?.Player){window.onYouTubeIframeAPIReady=()=>{};await lib('https://www.youtube.com/iframe_api');await espera(()=>window.YT?.Player)}
+   const d=document.createElement('div');cx.append(d);let y;await new Promise((ok,no)=>{y=new YT.Player(d,{events:{onReady:ok,onError:no}});setTimeout(no,10000)});
+   y.cuePlaylist({listType:'playlist',list:L.l});const ids=await espera(()=>y.getPlaylist()?.length&&y.getPlaylist());y.destroy();
+   return ids.map((id,i)=>({url:'https://www.youtube.com/watch?v='+id,tipo:'yt',titulo:'Faixa '+(i+1)+' da playlist'}))}
+  await lib('https://w.soundcloud.com/player/api.js');const f=document.createElement('iframe');f.src='https://w.soundcloud.com/player/?url='+encodeURIComponent(u);cx.append(f);const w=SC.Widget(f);
+  await new Promise((ok,no)=>{w.bind(SC.Widget.Events.READY,ok);setTimeout(no,12000)});
+  const l=await new Promise(ok=>w.getSounds(ok));
+  return l.map((t,i)=>({url:t.permalink_url||'https://api.soundcloud.com/tracks/'+t.id,tipo:'sc',titulo:t.title||'Faixa '+(i+1)+' da playlist'}))
+ }finally{cx.remove()}}
+async function varios(l){const s=VZ.sala;let n=0;for(const it of l){if(s!==VZ.sala||!await cmd('play',{...it,nome:VZ.nm()}))break;n++;$v('vbmsg').textContent=`Adicionando ${n} de ${l.length}…`}
+ if(n)msg(n<l.length?`${n} de ${l.length} faixas adicionadas (a fila aceita até 50).`:`${n} faixas adicionadas.`)}
+async function playlist(u,L){msg('Lendo a playlist…');let l;try{l=await faixas(u,L)}catch(e){}
+ if(!l?.length)return msg('Não consegui ler a playlist. Confira se ela é pública ou não listada. Mixes automáticos podem não abrir.');await varios(l)}
 /* ---- pedidos e comandos ---- */
-async function pedir(u){const k=tipo(u);
+async function pedir(t){const us=t.split(/\s+|(?=https:\/\/)/).filter(Boolean);
+ for(const u of us){const L=lista(u);
+  if(L?.video&&us.length===1){modal(`<h2>Este link faz parte de uma playlist</h2><p><button class="b" id="vbtoda">Adicionar a playlist toda</button> <button class="b o" id="vbuma">Só este vídeo</button></p>`);
+   document.getElementById('vbtoda').onclick=()=>{closeM();playlist(u,L)};document.getElementById('vbuma').onclick=()=>{closeM();um(u)};return}
+  if(L)await playlist(u,L);else await um(u)}}
+async function um(u){const k=tipo(u);
  if(k==='spotify'){let n='';try{n=(await(await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(u))).json()).title}catch(e){}
   return modal(`<h2>Spotify não permite transmitir</h2><p>As regras da plataforma impedem tocar a faixa para um grupo. Procure ${n?'“'+txt(n)+'”':'a música'} no YouTube ou SoundCloud e envie o link ao Vibe.</p><p><a class="b" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n)}">Procurar no YouTube</a> <button class="b o" onclick="closeM()">Fechar</button></p>`)}
  if(!k||!u.startsWith('https://'))return msg('Link não compatível. Use YouTube, SoundCloud ou um arquivo de áudio em https.');
  if(await cmd('play',{url:u,tipo:k,titulo:decodeURIComponent(u.split('/').pop()).slice(0,120),nome:VZ.nm()}))msg('Adicionado à fila.')}
 const pref=()=>st?.prefixo||'v!';
-function texto(t){t=t.trim();if(!t.toLowerCase().startsWith(pref().toLowerCase()))return false;const[c,a]=t.slice(pref().length).split(/\s+/),k=(c||'').toLowerCase();
+function texto(t){t=t.trim();if(!t.toLowerCase().startsWith(pref().toLowerCase()))return false;const[c,...r]=t.slice(pref().length).split(/\s+/),a=r.join(' '),k=(c||'').toLowerCase();
  if(k==='play'){a?pedir(a):cmd('resume')}else if(['stop','pause','resume','skip','clear'].includes(k))cmd(k);else if(k==='queue'){abrir(true);cmd('estado')}else msg('Comando desconhecido.');return true}
 const ins=MZ.ins;MZ.ins=function(o){if(VZ.sala&&o?.texto&&texto(o.texto))return Promise.resolve();return ins.apply(this,arguments)};
 /* ---- interface ---- */
@@ -51,14 +75,15 @@ function draw(){const it=st?.atual,gm=!!(VZ.sala&&MZ.gm());R.hidden=!VZ.sala||(!
  $v('vbcapa').style.backgroundImage=/^https:[^"'()\s]+$/.test(it?.capa||'')?`url("${it.capa}")`:'';
  const d=it?.dur||pl?.dur()||0,t=it?Math.max(0,(st.pausado?st.pos:Date.now()+off-st.t0)/1000):0;$v('vbpr').value=d?Math.min(1,t/d):0;$v('vbtm').textContent=it?mmss(t)+' / '+(d?mmss(d):'--:--'):'';
  $v('vbgm').hidden=!gm;if(st){put($v('vbq'),st.fila.map(x=>item(x,1)).join('')||'<small>A fila está vazia.</small>');put($v('vbh'),st.hist.map(x=>item(x)).join('')||'<small>Sem histórico.</small>');
-  $v('vblig').textContent=st.ligado?'Desativar':'Ativar';if(document.activeElement!==$v('vbpre'))$v('vbpre').value=st.prefixo;if(document.activeElement!==$v('vbgeral'))$v('vbgeral').value=st.vol;$v('vbin').placeholder=`Link ou comando (${st.prefixo}play …)`}}
+  $v('vblig').textContent=st.ligado?'Desativar':'Ativar';if(document.activeElement!==$v('vbpre'))$v('vbpre').value=st.prefixo;if(document.activeElement!==$v('vbgeral'))$v('vbgeral').value=st.vol;$v('vbin').placeholder=`Link, playlist ou ${st.prefixo}play …`}}
 function abrir(v){aberto=v;draw()}
 const enviar=()=>{const i=$v('vbin'),t=i.value.trim();if(!t)return;i.value='';texto(t)||pedir(t)};
 $v('vbin').onkeydown=e=>{if(e.key==='Enter')enviar()};
 $v('vbvol').value=meu;$v('vbvol').oninput=e=>{meu=+e.target.value;localStorage.setItem('vibe_vol',meu);sync()};
 $v('vbgeral').onchange=e=>cmd('vol',{v:+e.target.value});
-function arquivo(){const i=document.createElement('input');i.type='file';i.accept='audio/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>15e6)return msg('Arquivo acima de 15 MB.');
- msg('Enviando…');const p=`${VZ.mesa}/vibe-${Date.now()}-${f.name.replace(/[^\w.]/g,'_')}`,b=MZ.s.storage.from('mesas'),{error}=await b.upload(p,f);if(error)return msg('Envio recusado: '+error.message);pedir(b.getPublicUrl(p).data.publicUrl)};i.click()}
+function arquivo(){const i=document.createElement('input');i.type='file';i.accept='audio/*';i.multiple=true;i.onchange=async()=>{const s=VZ.sala,l=[];for(const f of[...i.files].slice(0,50)){if(f.size>15e6){msg(f.name+': acima de 15 MB.');continue}
+ msg('Enviando '+f.name+'…');const p=`${VZ.mesa}/vibe-${Date.now()}-${f.name.replace(/[^\w.]/g,'_')}`,b=MZ.s.storage.from('mesas'),{error}=await b.upload(p,f);if(error){msg('Envio recusado: '+error.message);continue}
+ l.push({url:b.getPublicUrl(p).data.publicUrl,tipo:'arq',titulo:f.name.slice(0,120)})}if(s===VZ.sala&&l.length)await varios(l)};i.click()}
 R.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;const v=b.dataset.v;
  if(v==='abrir'||v==='fechar')abrir(v==='abrir');else if(v==='ouvir'){pl?.play();parou=Date.now()}else if(v==='enviar')enviar();else if(v==='arquivo')arquivo();
  else if(v==='remove')cmd(v,{id:b.dataset.id});else if(v==='prefixo')cmd(v,{v:$v('vbpre').value});else if(v==='ligado')cmd(v,{v:!st?.ligado});else cmd(v)};
