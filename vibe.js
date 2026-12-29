@@ -1,0 +1,73 @@
+/* Vibe: módulo independente. A fila vive no Supabase (vibe.sql); cada aparelho toca pelo player oficial, sincronizado. */
+(()=>{if(typeof VZ==='undefined'||typeof MZ==='undefined')return;
+const R=document.getElementById('vibe'),$v=i=>document.getElementById(i),txt=t=>esc(String(t??''));
+let st=null,off=0,sala=null,ch=null,pl=null,plId=null,erro='',aberto=false,parou=0,metaId='',meu=Number(localStorage.getItem('vibe_vol')??80);
+const msg=t=>{$v('vbmsg').textContent=t;if(t)toast(t)};
+async function cmd(c,a={}){if(!VZ.sala)return msg('Entre na chamada primeiro.');const s=VZ.sala,t=Date.now(),{data,error}=await MZ.s.rpc('vibe_cmd',{p_mesa:String(VZ.mesa),p_sala:String(s),p_cmd:c,p_arg:a});
+ if(s!==VZ.sala)return;if(error){erro=/vibe_cmd|schema cache/.test(error.message)?'Falta rodar o arquivo vibe.sql no Supabase.':error.message;if(c!=='estado')msg(erro);return draw()}
+ erro='';st=data;off=data.agora-(t+Date.now())/2;sync();draw();return true}
+/* ---- provedores ---- */
+const libs={},lib=u=>libs[u]||(libs[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{delete libs[u];no()};document.head.append(s)}));
+function tipo(u){let x;try{x=new URL(u)}catch(e){return}const h=x.hostname.replace(/^(www|m|music)\./,'');
+ if(h==='youtu.be'||h==='youtube.com'){const id=h==='youtu.be'?x.pathname.slice(1):x.searchParams.get('v')||x.pathname.match(/\/(shorts|live|embed)\/([\w-]{11})/)?.[2];return /^[\w-]{11}$/.test(id||'')?'yt':undefined}
+ if(h==='soundcloud.com'||h==='on.soundcloud.com')return'sc';if(h==='open.spotify.com')return'spotify';if(/\.(mp3|ogg|oga|wav|m4a|aac|opus|flac)$/i.test(x.pathname))return'arq'}
+const ytId=u=>{const x=new URL(u);return x.searchParams.get('v')||x.pathname.split('/').pop()};
+const P={
+ async arq(it,h){const a=new Audio(it.url);a.preload='auto';a.onended=h.fim;a.onerror=h.erro;return{play:()=>a.play().catch(()=>0),pause:()=>a.pause(),seek:t=>a.currentTime=t,time:()=>a.currentTime,dur:()=>a.duration||0,vol:v=>a.volume=v/100,on:()=>!a.paused,meta:()=>({titulo:it.titulo,artista:'Arquivo de áudio'}),fim(){a.pause();a.removeAttribute('src');a.load()}}},
+ async yt(it,h){if(!window.YT?.Player){await new Promise((ok,no)=>{window.onYouTubeIframeAPIReady=ok;lib('https://www.youtube.com/iframe_api').catch(no)})}
+  const d=document.createElement('div');$v('vbp').append(d);let y;await new Promise(ok=>y=new YT.Player(d,{width:'100%',height:200,videoId:ytId(it.url),playerVars:{playsinline:1,rel:0},events:{onReady:ok,onStateChange:e=>e.data===0&&h.fim(),onError:h.erro}}));
+  return{play:()=>y.playVideo(),pause:()=>y.pauseVideo(),seek:t=>y.seekTo(t,true),time:()=>y.getCurrentTime()||0,dur:()=>y.getDuration()||0,vol:v=>{y.unMute();y.setVolume(v)},on:()=>[1,3].includes(y.getPlayerState()),meta:()=>{const m=y.getVideoData();return{titulo:m.title,artista:m.author,capa:`https://i.ytimg.com/vi/${m.video_id}/hqdefault.jpg`}},fim(){y.destroy()}}},
+ async sc(it,h){await lib('https://w.soundcloud.com/player/api.js');const f=document.createElement('iframe');f.allow='autoplay';f.src='https://w.soundcloud.com/player/?visual=true&url='+encodeURIComponent(it.url);$v('vbp').append(f);
+  const w=SC.Widget(f),E=SC.Widget.Events;let t=0,d=0,on=false,m={};await new Promise((ok,no)=>{w.bind(E.READY,ok);setTimeout(no,12000)});
+  w.getDuration(x=>d=x/1000);w.getCurrentSound(s=>s&&(m={titulo:s.title,artista:s.user?.username,capa:s.artwork_url}));
+  w.bind(E.PLAY_PROGRESS,e=>t=e.currentPosition/1000);w.bind(E.PLAY,()=>on=true);w.bind(E.PAUSE,()=>on=false);w.bind(E.FINISH,h.fim);w.bind(E.ERROR,h.erro);
+  return{play:()=>w.play(),pause:()=>w.pause(),seek:x=>w.seekTo(x*1000),time:()=>t,dur:()=>d,vol:v=>w.setVolume(v),on:()=>on,meta:()=>m,fim(){f.remove()}}}};
+/* ---- sincronização ---- */
+const solta=()=>{try{pl?.fim()}catch(e){}pl=null;plId=null;$v('vbp').textContent='';$v('vbtoque').hidden=true};
+async function sync(){const it=st?.atual;if(!VZ.sala||!it)return solta();
+ if(plId!==it.id){solta();const id=plId=it.id;try{const p=await P[it.tipo](it,{fim:()=>cmd('fim',{id}),erro:()=>msg('Este item não pode ser tocado aqui (bloqueado pela plataforma ou indisponível). Use Skip.')});
+   if(plId!==id)return p.fim();pl=p;parou=Date.now()}catch(e){if(plId===id){plId=null;msg('Não foi possível carregar o player. Tentando de novo.')}}return}
+ if(!pl)return;const alvo=(st.pausado?st.pos:Date.now()+off-st.t0)/1000;pl.vol(VZ.deaf?0:Math.round(meu*st.vol/100));
+ if(st.pausado){if(pl.on())pl.pause();$v('vbtoque').hidden=true}else if(alvo>=0){const d=pl.dur();if(d&&alvo>d+2)return cmd('fim',{id:it.id});
+  if(!pl.on()){pl.seek(alvo);pl.play()}else{parou=Date.now();if(Math.abs(pl.time()-alvo)>2)pl.seek(alvo)}$v('vbtoque').hidden=Date.now()-parou<3000}
+ const m=pl.meta();if(metaId!==it.id&&!it.dur&&m.titulo&&pl.dur()){metaId=it.id;cmd('meta',{...m,id:it.id,dur:pl.dur()})}}
+/* ---- pedidos e comandos ---- */
+async function pedir(u){const k=tipo(u);
+ if(k==='spotify'){let n='';try{n=(await(await fetch('https://open.spotify.com/oembed?url='+encodeURIComponent(u))).json()).title}catch(e){}
+  return modal(`<h2>Spotify não permite transmitir</h2><p>As regras da plataforma impedem tocar a faixa para um grupo. Procure ${n?'“'+txt(n)+'”':'a música'} no YouTube ou SoundCloud e envie o link ao Vibe.</p><p><a class="b" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(n)}">Procurar no YouTube</a> <button class="b o" onclick="closeM()">Fechar</button></p>`)}
+ if(!k||!u.startsWith('https://'))return msg('Link não compatível. Use YouTube, SoundCloud ou um arquivo de áudio em https.');
+ if(await cmd('play',{url:u,tipo:k,titulo:decodeURIComponent(u.split('/').pop()).slice(0,120),nome:VZ.nm()}))msg('Adicionado à fila.')}
+const pref=()=>st?.prefixo||'v!';
+function texto(t){t=t.trim();if(!t.toLowerCase().startsWith(pref().toLowerCase()))return false;const[c,a]=t.slice(pref().length).split(/\s+/),k=(c||'').toLowerCase();
+ if(k==='play'){a?pedir(a):cmd('resume')}else if(['stop','pause','resume','skip','clear'].includes(k))cmd(k);else if(k==='queue'){abrir(true);cmd('estado')}else msg('Comando desconhecido.');return true}
+const ins=MZ.ins;MZ.ins=function(o){if(VZ.sala&&o?.texto&&texto(o.texto))return Promise.resolve();return ins.apply(this,arguments)};
+/* ---- interface ---- */
+const mmss=s=>`${s/60|0}:${String(s%60|0).padStart(2,'0')}`;
+const item=(x,rm)=>`<div class="l"><div>${txt(x.titulo)}<br><small>pedido por ${txt(x.nome)}</small></div>${rm&&(MZ.gm()||x.por===MZ.u.id)?`<button data-v="remove" data-id="${txt(x.id)}" aria-label="Remover">✕</button>`:''}</div>`;
+const put=(e,h)=>{if(e._h!==h)e.innerHTML=e._h=h};
+function draw(){const it=st?.atual,gm=!!(VZ.sala&&MZ.gm());R.hidden=!VZ.sala||(!aberto&&!it);R.classList.toggle('mini',!aberto);
+ $v('vbst').textContent=!st||erro||!st.ligado?'Desconectado'+(erro?': '+erro:''):it&&!st.pausado?'Tocando':'Online';
+ $v('vbt').textContent=it?it.titulo:'Nada tocando';$v('vba').textContent=it?[it.artista,'pedido por '+it.nome].filter(Boolean).join(' · '):'';
+ $v('vbcapa').style.backgroundImage=/^https:[^"'()\s]+$/.test(it?.capa||'')?`url("${it.capa}")`:'';
+ const d=it?.dur||pl?.dur()||0,t=it?Math.max(0,(st.pausado?st.pos:Date.now()+off-st.t0)/1000):0;$v('vbpr').value=d?Math.min(1,t/d):0;$v('vbtm').textContent=it?mmss(t)+' / '+(d?mmss(d):'--:--'):'';
+ $v('vbgm').hidden=!gm;if(st){put($v('vbq'),st.fila.map(x=>item(x,1)).join('')||'<small>A fila está vazia.</small>');put($v('vbh'),st.hist.map(x=>item(x)).join('')||'<small>Sem histórico.</small>');
+  $v('vblig').textContent=st.ligado?'Desativar':'Ativar';if(document.activeElement!==$v('vbpre'))$v('vbpre').value=st.prefixo;if(document.activeElement!==$v('vbgeral'))$v('vbgeral').value=st.vol;$v('vbin').placeholder=`Link ou comando (${st.prefixo}play …)`}}
+function abrir(v){aberto=v;draw()}
+const enviar=()=>{const i=$v('vbin'),t=i.value.trim();if(!t)return;i.value='';texto(t)||pedir(t)};
+$v('vbin').onkeydown=e=>{if(e.key==='Enter')enviar()};
+$v('vbvol').value=meu;$v('vbvol').oninput=e=>{meu=+e.target.value;localStorage.setItem('vibe_vol',meu);sync()};
+$v('vbgeral').onchange=e=>cmd('vol',{v:+e.target.value});
+function arquivo(){const i=document.createElement('input');i.type='file';i.accept='audio/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(f.size>15e6)return msg('Arquivo acima de 15 MB.');
+ msg('Enviando…');const p=`${VZ.mesa}/vibe-${Date.now()}-${f.name.replace(/[^\w.]/g,'_')}`,b=MZ.s.storage.from('mesas'),{error}=await b.upload(p,f);if(error)return msg('Envio recusado: '+error.message);pedir(b.getPublicUrl(p).data.publicUrl)};i.click()}
+R.onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;const v=b.dataset.v;
+ if(v==='abrir'||v==='fechar')abrir(v==='abrir');else if(v==='ouvir'){pl?.play();parou=Date.now()}else if(v==='enviar')enviar();else if(v==='arquivo')arquivo();
+ else if(v==='remove')cmd(v,{id:b.dataset.id});else if(v==='prefixo')cmd(v,{v:$v('vbpre').value});else if(v==='ligado')cmd(v,{v:!st?.ligado});else cmd(v)};
+function fora(){solta();if(ch)MZ.s.removeChannel(ch);ch=null;sala=null;st=null;aberto=false;erro='';draw()}
+const leave=VZ.leave;VZ.leave=(...a)=>{const r=leave(...a);fora();return r};
+let n=0;setInterval(()=>{const bar=document.getElementById('vcbar');
+ if(bar&&VZ.sala&&!bar.querySelector('.vbtab')){const b=document.createElement('button');b.type='button';b.className='chip vbtab';b.textContent='🎵 Música';b.onclick=()=>{abrir(true);cmd('estado')};bar.prepend(b)}
+ if(!VZ.sala){if(sala)fora();return}
+ if(sala!==VZ.sala){fora();sala=VZ.sala;ch=MZ.s.channel('vibe-'+sala).on('postgres_changes',{event:'*',schema:'public',table:'vibe',filter:'sala=eq.'+sala},()=>cmd('estado')).subscribe();n=0}
+ if(n++%4===0)cmd('estado');else{sync();draw()}},1000);
+addEventListener('online',()=>VZ.sala&&cmd('estado'));
+})();
