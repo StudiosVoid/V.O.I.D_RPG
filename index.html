@@ -5415,5 +5415,50 @@ const c0=cfg;cfg=()=>`<div class="card"><h2>Identidade</h2><div class="idr">${av
 if(typeof nvMore==='function'){const m0=nvMore;nvMore=()=>{m0();const h=[...document.querySelectorAll('h2')].find(e=>e.textContent==='Áreas');if(h)h.insertAdjacentHTML('afterend','<p><button class="b" onclick="ID.open()">Identidade</button></p>')}}
 })();
 </script>
+<style id="void-ui">
+/* ===== VOID UI: um único padrão de medidas para todas as telas ===== */
+:root{--u1:8px;--u2:12px;--u3:16px;--rad:10px;--alvo:44px}
+html,body{overflow-x:hidden}
+#app{box-sizing:border-box;width:100%;max-width:1120px;margin-inline:auto}
+#app .card,#app .vcf{border-radius:var(--rad);padding:var(--u3);margin:0 0 var(--u2)}
+#app h2{font:700 1.25rem/1.3 Georgia,serif;margin:0 0 var(--u2)}
+#app h3{font:700 1.05rem/1.3 Georgia,serif;margin:0 0 var(--u1)}
+#app :is(button.b,button.chip,select,input:not([type=range],[type=checkbox],[type=radio],[type=file])){box-sizing:border-box;min-height:var(--alvo);border-radius:var(--rad);font-size:14px;line-height:1.2}
+#app button.b,#app button.chip{padding:8px 16px}
+#app .chips{display:flex;flex-wrap:wrap;gap:var(--u1)}
+#app .row{gap:var(--u1);align-items:center}
+#app .item{display:flex;flex-wrap:wrap;align-items:center;gap:var(--u1);padding:var(--u2) 0}
+#app .item>button.b{flex:none;width:auto}
+#app .g{gap:var(--u2);align-items:end}
+#app .g>*{min-width:0}
+@media(min-width:1000px){
+ #app[data-tab=cfg],#app[data-tab=conta]{columns:2;column-gap:var(--u3)}
+ #app[data-tab=cfg]>.card,#app[data-tab=conta]>.card{break-inside:avoid;display:inline-block;width:100%;box-sizing:border-box}
+}
+@media(max-width:760px){
+ #app{padding-inline:var(--u2);padding-bottom:88px}
+ #vtop{box-sizing:border-box;height:60px;min-height:0;padding:8px 10px 8px 108px;display:flex;align-items:center;gap:var(--u1)}
+ #vtop :is(#vnav,#vlogo,.vu){display:none}
+ #vtop .vl{display:block;min-width:0;margin:0;font-size:17px;white-space:nowrap;overflow:hidden;justify-content:flex-start;text-align:left}
+ #vtop .vr{margin:0 0 0 auto;display:flex;gap:6px;position:static}
+ #sbv{width:44px;padding:0;overflow:hidden;font-size:0}#sbv::after{content:'←';font-size:18px}
+ #vtop .vlogo{font-size:16px!important;letter-spacing:0!important;white-space:nowrap}
+ #vtop{padding:0 108px!important;height:60px!important;justify-content:center}
+ #vtop .vl{position:static!important;margin:0!important;text-align:center}
+ #vtop .vr{position:absolute!important;top:8px!important;right:10px!important;transform:none!important;height:44px;align-items:center}
+ #gfb,#temab,#pxw,#va-b,#vfxb,#uiSw{display:none!important}
+ #app #zt,#app #vc :has(>button.chip){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--u1)}
+ #app #zt>*,#app #vc button.chip{margin:0;width:100%;padding:8px 4px}
+ #app summary button{font-size:13px!important;padding:6px 10px!important;max-width:104px}
+}
+</style>
+<script>
+(()=>{const r=render;render=(...a)=>{document.getElementById('app').dataset.tab=tab;return r(...a)};
+/* no celular, os atalhos flutuantes passam para o menu Mais */
+const m=nvMore;nvMore=()=>{m();if(!matchMedia('(max-width:760px)').matches)return;const h=[...document.querySelectorAll('h2')].find(e=>e.textContent==='Áreas');if(!h)return;
+ const box=document.createElement('p');box.className='chips';
+ [['gfb','📘 Guia'],['temab','🎨 Tema'],['pxb','☕ Apoiar o criador'],['va-b','🎚 Áudio'],['vfxb','🎭 Efeitos de voz'],['uiSw','⚙ Celular ou PC']].forEach(([id,t])=>{const o=document.getElementById(id);if(!o||o.hidden)return;const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{closeM();o.click()};box.append(b)});h.after(box)};
+render();})();
+</script>
 </body>
 </html>
