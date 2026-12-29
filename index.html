@@ -3137,6 +3137,7 @@ const act=Q||fav||Object.values(F).some(Boolean);
 if(act){const M=R.filter(r=>(!Q||nz(r.n).includes(Q))&&(!fav||isF(r))&&Object.entries(F).every(([k,v])=>!v||arr(FIL[sec][k](r.x)).map(String).includes(v))).sort(cmp);
 box.innerHTML=M.length?`<p class="lk">${M.length} resultado(s)${M.length>60?', mostrando 60. Refine a busca.':''}</p><div class="cpg">${M.slice(0,60).map(card).join('')}</div>`:'<div class="card">Nenhum resultado. Mude a pesquisa ou toque em Limpar filtros.</div>';return}
 box.innerHTML=FOL[sec].map(([g,fs])=>(g?`<h3>${g}</h3>`:'')+[...fs].sort((a,b)=>sec==='mag'?0:a[1].localeCompare(b[1],'pt')).map(([ic,f])=>{const I=R.filter(r=>r.f===f||(r.boss&&f.startsWith('Chefes'))).sort(cmp);if(/^Sem /.test(f)&&!I.length)return'';const k=sec+f,o=open.has(k);return`<details class="card" data-f="${esc(k)}" ${o?'open':''}><summary><span class="ci">${ic}</span><span><b>${f}</b><small>${DS[f]||(sec==='mag'?'Magias deste nível':f)}</small></span><em>${I.length}</em></summary>${o?`<div class="cpg">${I.map(card).join('')||'<p class="lk">Nenhum conteúdo cadastrado.</p>'}</div>`:''}</details>`}).join('')).join('')}
+window.dndMons=async()=>{await load();return D?all().filter(r=>r.s==='cri'&&r.f!=='NPCs'):[]};
 async function load(){if(D||err)return;try{const u=Uint8Array.from(atob($('#bbd').textContent.trim()),c=>c.charCodeAt(0));D=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).json()}catch(e){err=1}render()}
 const val=v=>Array.isArray(v)?v.map(x=>'<div>'+val(x)+'</div>').join('')||'—':v&&typeof v==='object'?Object.entries(v).map(([k,x])=>`<div><i style="color:var(--gold)">${esc(LB2[k]||k.replace(/_/g,' '))}:</i> ${val(x)}</div>`).join(''):v===true?'Sim':v===false?'Não':esc(String(v??'—'));
 const crumbs=(...p)=>`<div role="navigation" class="cpb" aria-label="Você está em"><button onclick="rpBack()">Meus RPGs</button> › <button onclick="CP.go()">D&D 2024</button>${p.filter(Boolean).map(t=>' › <span>'+esc(t)+'</span>').join('')}</div>`;
@@ -5068,7 +5069,7 @@ const drawD=draw;draw=()=>{drawD();const par=S.cena.paredes||{},portas=new Set(S
    if((tem(x,y-1)||tem(x,y+1))&&!(tem(x-1,y)||tem(x+1,y)))giro+=90}
   el.insertAdjacentHTML('afterbegin',`<img class="art" src="${DES[d.t==='porta'&&d.aberto?'aberta':d.t]}" alt="${esc(d.nome||d.t)}" style="transform:rotate(${giro}deg)">`);
   const s=el.querySelector('span');if(s){s.hidden=!d.cond&&!d.trancado;s.textContent=(d.trancado?'Trancada ':'')+(d.cond||'')}}};
-window.VTT={async open(){if(!VZ.sala)return toast('Entre na chamada primeiro.');mesa=String(VZ.mesa||MZ.m?.id||'');if(!mesa||!MZ.s)return toast('Campanha não identificada.');
+window.VTT={mestre(){return!!(S&&S.gm)},criar(d){const c=S.cena;return gm('novo',{t:'token',x:c.cols>>1,y:c.rows>>1,oculto:true,...d})},async open(){if(!VZ.sala)return toast('Entre na chamada primeiro.');mesa=String(VZ.mesa||MZ.m?.id||'');if(!mesa||!MZ.s)return toast('Campanha não identificada.');
  R.hidden=false;S=null;fit=true;sel=null;tool='mover';W.innerHTML='';P.hidden=innerWidth<=700;
  minhaBib();
  ch=MZ.s.channel('vtt-'+mesa).on('broadcast',{event:'x'},load).subscribe();poll=setInterval(()=>{if(!VZ.sala)return close();load()},4000);await load()}};
@@ -5459,6 +5460,104 @@ const m=nvMore;nvMore=()=>{m();if(!matchMedia('(max-width:760px)').matches)retur
  const box=document.createElement('p');box.className='chips';
  [['gfb','📘 Guia'],['temab','🎨 Tema'],['pxb','☕ Apoiar o criador'],['va-b','🎚 Áudio'],['vfxb','🎭 Efeitos de voz'],['uiSw','⚙ Celular ou PC']].forEach(([id,t])=>{const o=document.getElementById(id);if(!o||o.hidden)return;const b=document.createElement('button');b.className='chip';b.textContent=t;b.onclick=()=>{closeM();o.click()};box.append(b)});h.after(box)};
 render();})();
+</script>
+<style id="void-vtt">
+/* Mesa Virtual: barra em cima, mapa no meio, ferramentas embaixo */
+body:has(#vtt:not([hidden])) #va-b{display:none!important}
+html body #vtt:not([hidden]){display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important}
+html body #vtt>header{flex:0 0 auto!important;width:100%!important;height:auto!important;position:relative!important;margin:0!important;box-sizing:border-box;flex-wrap:wrap}
+html body #vtt>#vtm{order:0;flex:1 1 0!important;width:100%!important;height:auto!important;min-height:0!important}
+html body #vtt>nav{order:1;flex:0 0 auto!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:center;align-content:flex-start;position:static!important;width:100%!important;height:auto!important;max-height:30%;overflow-y:auto!important;overflow-x:hidden!important;margin:0!important;box-sizing:border-box}
+html body #vtt>nav>*{flex:0 0 auto!important;width:auto!important;height:auto!important;margin:0!important}
+</style>
+<style>#vtt #vpn{background:#120d0a!important}#vcri{position:absolute;inset:auto 0 0 0;max-height:70%;overflow-y:auto;background:#1c130b;border-top:2px solid #8a6a35;padding:12px;z-index:30}#vcri div{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-bottom:12px}#vcri img{width:56px;height:56px;object-fit:cover;border-radius:50%;display:block;margin:0 auto 4px}</style>
+<script>
+(()=>{const R=document.getElementById('vtt');if(!R)return;
+/* D&D: desenhos próprios em SVG */
+const olhos=(c,y=48,d=11,r=5)=>`<g fill="${c}"><circle cx="${50-d}" cy="${y}" r="${r}"/><circle cx="${50+d}" cy="${y}" r="${r}"/></g>`,P=(d,f,x='')=>`<path d="${d}" fill="${f}" stroke="#15100c" stroke-width="2" stroke-linejoin="round" ${x}/>`;
+const D=[
+['Goblin','#2f3d22',P('M30 42L4 28l18 32zM70 42l26-14-18 32z','#6fa03a')+P('M28 40q22-28 44 0v18q-10 26-22 28-12-2-22-28z','#7fb342')+olhos('#ffd33d')+P('M50 50l-6 14h12z','#5d8a30')+P('M36 70q14 9 28 0l-5 9-4-5-5 7-5-7-4 5z','#f3ecd2')],
+['Esqueleto','#2b2a33',P('M24 44q0-30 26-30t26 30q0 14-10 20v16H34V64Q24 58 24 44z','#e8e0c8')+olhos('#15100c',46,12,8)+P('M50 54l-5 10h10z','#15100c')+P('M42 70v10M50 70v10M58 70v10','none')],
+['Zumbi','#27352c',P('M27 40q2-27 25-26 22 2 21 28l-5 32-18 13-18-14z','#8fae86')+'<circle cx="38" cy="45" r="8" fill="#f4f1d0"/><circle cx="39" cy="46" r="2"/>'+P('M56 44l14 6','none')+P('M38 68l8-4 6 6 10-4-4 10-16 1z','#3a1f24')+P('M50 16l-6 16 8 6-5 10','none')],
+['Lobo','#232a36',P('M18 12l20 20h24l20-20-4 36 8 12-18 8-18 22-18-22-18-8 8-12z','#7d8797')+P('M38 58l12-6 12 6-12 26z','#cfd4dc')+olhos('#ffcc33',46,14,4)+P('M43 74h14l-7 9z','#15100c')],
+['Aranha gigante','#3a2438',P('M40 44L18 24 6 40M60 44l22-20 12 16M38 52L14 46 6 66M62 52l24-6 8 20M40 60L20 68l-4 20M60 60l20 8 4 20','none','style="stroke:#c9a0d8;stroke-width:4"')+'<ellipse cx="50" cy="62" rx="18" ry="22" fill="#1d1020"/><circle cx="50" cy="38" r="13" fill="#2c1830"/>'+olhos('#ff4d4d',35,5,3)+olhos('#ff4d4d',42,9,2)+P('M44 49l3 9M56 49l-3 9','none','style="stroke:#fff"')],
+['Orc','#3b2618',P('M22 42L8 34l12 24zM78 42l14-8-12 24z','#5f7d46')+P('M22 34q28-32 56 0l-4 32-14 18H40L26 66z','#6d8f50')+P('M28 40l18 8M72 40l-18 8','none','style="stroke-width:5"')+olhos('#ff7b2e',52,12,4)+P('M36 70h28v6H36z','#3a1f24')+P('M37 76l3-18 8 18zM63 76l-3-18-8 18z','#f3ecd2')],
+['Gosma','#12352c',P('M12 78q-2-12 10-18 2-40 30-40 26 2 28 40 12 8 8 18-10 10-20 2-8 10-20 2-14 8-20-2-12 6-16-2z','#3ccf8e','opacity=".92"')+olhos('#0d2a20',50,11,6)+P('M40 66q10 8 20 0','none')+'<circle cx="36" cy="34" r="5" fill="#d9ffe9"/>'],
+['Dragão','#3d120c',P('M26 34L8 6l28 18zM74 34L92 6 64 24z','#e8c27a')+P('M24 40q10-22 26-20 16-2 26 20l-10 16-4 26-12 10-12-10-4-26z','#c0392b')+P('M30 42l16 6-13 3zM70 42l-16 6 13 3z','#ffd33d')+P('M42 74l4 3M58 74l-4 3','none','style="stroke-width:4"')+P('M50 22l-6 12 6 10 6-10z','#8e241a')]];
+const svg=b=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="160" height="160">${b}</svg>`);
+const anel='<circle cx="50" cy="50" r="47" fill="none" stroke="#e6bd6a" stroke-width="5"/>';
+const listas=async()=>{const vistos=new Set();
+ /* Ordem: as mesmas imagens da área de Criaturas (a enviada por você tem prioridade) */
+ const O=Object.entries(CRI_NOMES).filter(([,id])=>CRI_FACE[id]&&!vistos.has(id)&&vistos.add(id)).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([nome,id])=>{const src=(XS.criImg||{})[id]||CRI_FACE[id];return{nome,capa:src,img:svg(`<clipPath id="c"><circle cx="50" cy="50" r="47"/></clipPath><image href="${esc(src)}" width="100" height="100" preserveAspectRatio="xMidYMid slice" clip-path="url(#c)"/>${anel}`)}});
+ const F=D.map(([nome,c,b])=>{const img=svg(`<circle cx="50" cy="50" r="47" fill="${c}"/>${b}${anel}`);return{nome,img,capa:img,tam:nome==='Dragão'?2:1}});
+ /* D&D: a lista vem da área de Criaturas (Monstros); a imagem salva na ficha tem prioridade */
+ const IC={'Bestas':'🐺','Dragões':'🐉','Mortos-vivos':'💀','Demônios e diabos':'😈','Aberrações':'👁','Elementais':'🔥','Gigantes':'🗿','Humanoides':'🧑','Celestiais':'👼','Fadas':'🧚','Constructos':'⚙','Monstruosidades':'🦂','Plantas':'🌿','Monstros':'👹'};
+ let mon=[];try{mon=await dndMons()}catch(e){}
+ const M=mon.sort((a,b)=>a.n.localeCompare(b.n,'pt-BR')).map(r=>{const src=(XS.criImg||{})[r.id]||r.x.img,tam=/huge|gargantuan/i.test(r.x.size||'')?3:/large/i.test(r.x.size||'')?2:1;
+  if(/^(data:image|https?:)/.test(src||''))return{nome:r.n,tam,capa:src,img:svg(`<clipPath id="c"><circle cx="50" cy="50" r="47"/></clipPath><image href="${esc(src)}" width="100" height="100" preserveAspectRatio="xMidYMid slice" clip-path="url(#c)"/>${anel}`)};
+  const d=F.find(f=>f.nome.toLowerCase()===r.n.toLowerCase());if(d)return{...d,tam};
+  const g=svg(`<circle cx="50" cy="50" r="47" fill="#5a3b0c"/><text x="50" y="68" font-size="48" text-anchor="middle">${IC[r.f]||'👹'}</text>${anel}`);return{nome:r.n,tam,img:g,capa:g}});
+ /* NPCs cadastrados na aba D&D */
+ const N=((XS.bib&&XS.bib.my)||[]).filter(e=>e.sys==='dnd'&&e.kind==='npc').sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(e=>{const src=criArt(e),dentro=/^(data:image|https?:)/.test(src)?`<clipPath id="c"><circle cx="50" cy="50" r="47"/></clipPath><image href="${esc(src)}" width="100" height="100" preserveAspectRatio="xMidYMid slice" clip-path="url(#c)"/>`:'<circle cx="50" cy="50" r="47" fill="#1f3b5a"/><text x="50" y="68" font-size="48" text-anchor="middle">🧑</text>';const img=svg(dentro+anel);return{nome:e.nome,img,capa:img}});
+ return{'Ordem Paranormal':O,'D&D: monstros':M.length?M:F,'D&D: NPCs':N,'Creature Forge':window.FORGE?await FORGE.lista().catch(()=>[]):[]}};
+const fechar=()=>{const p=document.getElementById('vcri');if(p)p.remove()};
+async function abrir(){fechar();let n=0;const p=document.createElement('section');p.id='vcri';
+ const L=await listas();fechar();const all=Object.values(L).flat();
+ p.innerHTML='<button data-x>Fechar</button> <input type="search" placeholder="Buscar criatura ou NPC"> <small>Os tokens entram no centro do mapa, ocultos: só o mestre vê.</small>'+Object.entries(L).map(([t,l])=>`<h3>${t} (${l.length})</h3><div>${l.map(c=>`<button data-c="${n++}"><img alt="" loading="lazy" src="${esc(c.capa)}">${esc(c.nome)}</button>`).join('')}</div>`).join('');
+ p.oninput=e=>{const q=e.target.value.toLowerCase();p.querySelectorAll('[data-c]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))};p.onclick=async e=>{e.stopPropagation();if(e.target.closest('[data-x]'))return fechar();const b=e.target.closest('[data-c]');if(!b)return;const c=all[b.dataset.c];fechar();const img=/^https?:/.test(c.capa)?await FORGE.token(c.capa).catch(()=>c.img):c.img;await VTT.criar({nome:c.nome,img,tam:c.tam||1})};R.append(p)}
+const nav=R.querySelector('nav');
+const botao=()=>{if(!VTT.mestre()||nav.querySelector('#vcrib'))return;const b=document.createElement('button');b.id='vcrib';b.textContent='🐾 Criaturas e NPCs';b.onclick=abrir;nav.prepend(b)};
+new MutationObserver(botao).observe(nav,{childList:true});botao();})();
+</script>
+<style>#vcri [hidden]{display:none!important}#cp .cpc{width:100%;max-width:100%;box-sizing:border-box;margin:0}</style>
+<script>
+/* ===== VOID Creature Forge (requer veu-forge.sql e a função creature-forge) ===== */
+(()=>{
+const css=document.createElement('style');css.textContent='#forge{position:fixed;inset:0;z-index:99999;overflow:auto;background:#100b14;color:#eee6fa;padding:16px}#forge>div{max-width:520px;margin:auto;display:grid;gap:10px}#forge input,#forge textarea,#forge select{width:100%;box-sizing:border-box}#forge img{width:100%;border-radius:8px}#forge label.c{display:flex;gap:8px;align-items:center}#forge label.c input{width:auto}';document.head.append(css);
+let F=null,alvo=null,img=null,busy=0;
+const sb=()=>{if(typeof MZ==='undefined'||!MZ.s||!MZ.u)throw Error('Entre na sua conta para usar o Forge.');return MZ.s};
+const q=k=>F.querySelector('[name='+k+']'),msg=t=>F.querySelector('output').textContent=t;
+const url=p=>sb().storage.from('forge').getPublicUrl(p).data.publicUrl;
+const ck=({data,error})=>{if(error)throw Error(/schema cache|does not exist|Bucket not found/i.test(error.message)?'Falta rodar o arquivo veu-forge.sql no Supabase.':error.message);return data};
+const linhas=async()=>ck(await sb().from('forge_imagens').select('*').order('criado',{ascending:false}));
+function abrir(e){F?.remove();alvo=e||null;img=null;F=document.createElement('section');F.id='forge';
+ F.innerHTML=`<div><button class="chip" data-f="x">Fechar</button><h2>VOID Creature Forge</h2>
+ <label>Nome da criatura<input name="nome" maxlength="80"></label><label>Descrição da criatura<textarea name="desc" rows="3"></textarea></label><label>Características físicas<textarea name="fis" rows="2"></textarea></label>
+ <label>Estilo artístico<select name="estilo"><option value="realista">Fantasia medieval realista</option><option value="rpg">Ilustração de RPG de mesa</option><option value="sombrio">Terror gótico</option><option value="tinta">Bestiário em tinta e aquarela</option><option value="paranormal">Horror paranormal</option></select></label>
+ <label class="c"><input type="checkbox" name="corpo" checked>Corpo inteiro</label>
+ <button class="b" data-f="gerar">Gerar imagem</button><output role="status"></output><div id="fres"></div><h3>Imagens salvas</h3><div id="fgal"></div></div>`;
+ if(e){q('nome').value=e.nome;q('desc').value=e.apar||e.hist||''}
+ F.onclick=clique;document.body.append(F);galeria()}
+async function galeria(){const g=F.querySelector('#fgal');try{const L=await linhas();g.innerHTML=L.map(r=>`<figure style="margin:0 0 12px"><img loading="lazy" src="${esc(url(r.path))}" alt="${esc(r.nome)}"><figcaption>${esc(r.nome)}</figcaption><button class="chip" data-f="ficha" data-c="${esc(r.criatura)}">Abrir ficha</button> <button class="chip" data-f="del" data-id="${r.id}">Excluir</button></figure>`).join('')||'<p>Nenhuma imagem salva ainda.</p>'}catch(e){g.textContent=e.message}}
+async function gerar(){const body={nome:q('nome').value,desc:q('desc').value,fis:q('fis').value,estilo:q('estilo').value,corpo:q('corpo').checked};
+ if(!body.nome.trim()||!(body.desc+body.fis).trim())return msg('Informe o nome e uma descrição.');
+ const tela=F,b=F.querySelector('[data-f=gerar]');busy=1;b.disabled=true;msg('Criando a ilustração… pode levar um minuto.');
+ try{const{data,error}=await sb().functions.invoke('creature-forge',{body});let m=data?.erro;if(error||m){try{m||=(await error.context.json()).erro}catch(x){}throw Error(m||'Falha ao chamar a função creature-forge. Confira se ela foi publicada.')}
+  if(tela!==F)return;img={b64:data.b64,nome:body.nome.trim()};msg('');
+  F.querySelector('#fres').innerHTML=`<img src="data:image/webp;base64,${img.b64}" alt="${esc(img.nome)}"><button class="chip" data-f="gerar">Gerar novamente</button> <button class="chip on" data-f="salvar">Salvar na biblioteca</button>`}
+ catch(e){if(tela===F)msg(e.message)}finally{busy=0;b.disabled=false}}
+async function salvar(){const s=sb(),path=MZ.u.id+'/'+xuid()+'.webp',bytes=Uint8Array.from(atob(img.b64),c=>c.charCodeAt(0));
+ ck(await s.storage.from('forge').upload(path,new Blob([bytes],{type:'image/webp'}),{contentType:'image/webp'}));
+ const sys=alvo?.sys||blib();let c=alvo&&alvo.nome===img.nome?alvo:ALL().find(e=>e.sys===sys&&e.nome.toLowerCase()===img.nome.toLowerCase());
+ const id=c?c.id:xuid();
+ ck(await s.from('forge_imagens').insert({criatura:id,nome:img.nome,path}));
+ if(c)(XS.criImg=XS.criImg||{})[id]=url(path);else XS.bib.my.push({id,sys,kind:sys==='dnd'?'mon':'cri',src:'mestre',nome:img.nome,apar:q('desc').value,origem:'VOID Creature Forge',img:url(path)});
+ xsave();render();img=null;F.querySelector('#fres').innerHTML='';msg('Salva e ligada à criatura.');galeria()}
+async function apagar(id){const r=(await linhas()).find(x=>x.id===id);if(!r)return;const u=url(r.path);
+ ck(await sb().storage.from('forge').remove([r.path]));ck(await sb().from('forge_imagens').delete().eq('id',id));
+ for(const k in XS.criImg||{})if(XS.criImg[k]===u)delete XS.criImg[k];XS.bib.my.forEach(e=>{if(e.img===u)delete e.img});xsave();render();galeria()}
+async function clique(ev){const b=ev.target.closest('[data-f]');if(!b)return;const a=b.dataset.f;
+ try{if(a==='x')F.remove();else if(a==='gerar'){if(!busy)await gerar()}else if(a==='salvar'){b.disabled=true;await salvar()}
+ else if(a==='ficha'){if(!cFind(b.dataset.c))return msg('Essa ficha não está neste aparelho.');F.remove();cOpen(b.dataset.c)}
+ else if(a==='del'){if(b.textContent!=='Confirmar exclusão'){b.textContent='Confirmar exclusão';return}await apagar(b.dataset.id)}}
+ catch(e){b.disabled=false;msg(e.message)}}
+/* token circular embutido, para a Mesa Virtual */
+async function token(src){const im=await createImageBitmap(await (await fetch(src)).blob()),c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=256;const s=Math.max(256/im.width,256/im.height);
+ x.beginPath();x.arc(128,128,124,0,7);x.save();x.clip();x.drawImage(im,128-im.width*s/2,0,im.width*s,im.height*s);x.restore();x.lineWidth=8;x.strokeStyle='#e6bd6a';x.stroke();return c.toDataURL('image/webp',.85)}
+window.FORGE={abrir,token,lista:async()=>(await linhas()).map(r=>({nome:r.nome,capa:url(r.path),img:url(r.path)}))};
+const cri0=cri;cri=()=>cri0()+'<button class="b" onclick="FORGE.abrir()">VOID Creature Forge: gerar imagem</button>';
+const open0=cOpen;cOpen=id=>{open0(id);const m=document.querySelector('#md .mc');if(!m)return;const b=document.createElement('button');b.className='chip';b.textContent='Gerar imagem no Forge';b.onclick=()=>{closeM();abrir(cFind(id))};m.append(b)};
+})();
 </script>
 </body>
 </html>
