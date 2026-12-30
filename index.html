@@ -5032,7 +5032,7 @@ const cssL=document.createElement('style');cssL.textContent='#vtt .vti.porta.inv
 const draw6=draw;draw=()=>{draw6();if(S.cena.mapa)W.querySelectorAll('.vti.porta').forEach(el=>el.classList.add('inv'))};
 /* ===== Gerador de Mapas IA (só mestre) ===== */
 let iaT=null;
-const ia=async body=>{let t;const{data,error}=await Promise.race([MZ.s.functions.invoke('mapa-ia',{body:{mesa,...body}}),new Promise((_,no)=>t=setTimeout(()=>no(Error('O servidor não respondeu em 90 segundos.')),90000))]).finally(()=>clearTimeout(t));if(error||data?.erro){let m=data?.erro;try{m||=(await error.context.json()).erro}catch(e){}throw Error(m||'Falta publicar a função mapa-ia no Supabase.')}return data};
+const ia=async body=>{let t;const{data,error}=await Promise.race([MZ.s.functions.invoke('mapa-ia',{body:{mesa,...body}}),new Promise((_,no)=>t=setTimeout(()=>no(Error('O servidor não respondeu em 90 segundos.')),90000))]).finally(()=>clearTimeout(t));if(error||data?.erro){let m=data?.erro;if(!m)try{const r=error.context,t=await r.text();let j={};try{j=JSON.parse(t)}catch(_){}m=j.erro||`HTTP ${r.status} (${body.acao}): ${j.error||j.message||j.msg||j.code||t.slice(0,300)}`}catch(_){}throw Error(m||`Falha ao chamar mapa-ia (${body.acao}): ${error?.context?.message||error?.message}`)}return data};
 /* paredes pelo contorno das salas e planta-guia enviada à IA */
 function planta(p){const par={},porta=new Set((p.portas||[]).map(d=>d.x+','+d.y));
  for(const s of p.salas)for(let i=s.x;i<s.x+s.w;i++)for(let j=s.y;j<s.y+s.h;j++)if((i===s.x||j===s.y||i===s.x+s.w-1||j===s.y+s.h-1)&&i>=0&&j>=0&&i<32&&j<18&&!porta.has(i+','+j))par[i+','+j]='Tijolo antigo';
