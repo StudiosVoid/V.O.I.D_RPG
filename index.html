@@ -5304,8 +5304,11 @@ function montar(id){const P=PLANOS[id],g=vazio(),ry=P.rows>>1;
  for(const[t,x,y]of P.itens){for(let i=x-1;i<=x+(t==='castelo'?22:10);i++)for(let j=y-1;j<=y+10;j++)if(i>0&&j>0&&i<P.cols-1&&j<P.rows-1)delete g.paredes[i+','+j];}
  P.itens.forEach(([t,x,y],n)=>CONSTR[t](g,x,y,n?' '+(n+1):''));return g}
 const backupPlano=async()=>{await lerMundo();await rpc('vtt_mapa_salvar',{p:mesa,p_nome:'Backup '+new Date().toLocaleString('pt-BR')});await rpc('vtt_mundo_backup',{p:mesa})};
+let montando=false;const loadP=load;load=async()=>{if(!montando)await loadP()};
 async function povoar(g){const novos=[...g.portas.map(p=>({t:'porta',...p})),...g.objs,...g.mundo.npcs.map(p=>({t:'token',nome:p.nome,x:p.x,y:p.y,oculto:false,tam:1,borda:'#6fb3c9',forma:'circulo'}))].filter(n=>!S.itens.some(i=>i.d.t===n.t&&i.d.x===n.x&&i.d.y===n.y));
- let f=0;for(const d of novos){if(!await gm('novo',d))return;if(++f%20===0)toast(`Montando… ${f}/${novos.length}`)}toast('Pronto.')}
+ /* grava sem redesenhar a cada item; redesenha uma vez no fim */
+ let f=0;montando=true;try{for(const d of novos){await rpc('vtt_mestre',{p:mesa,acao:'novo',p_id:null,v:d});if(++f%20===0)toast(`Montando… ${f}/${novos.length}`)}toast('Pronto.')}
+ catch(e){toast('Parou em '+f+'/'+novos.length+': '+e.message)}finally{montando=false;if(S)S.j='';ping();await load()}}
 async function aplicarPlano(id){const P=PLANOS[id];if(!confirm(`Trocar o mapa atual por "${P.nome}"? Um backup será salvo em Cenários. Tokens atuais são mantidos.`))return;
  try{await backupPlano()}catch(e){return toast('Nada foi alterado: '+e.message)}
  const g=mobiliar(montar(id));if(!await gm('cena',{cols:P.cols,rows:P.rows,mapa:'',chao:'Grama',pisos:g.pisos,paredes:g.paredes,tetos:g.tetos}))return;
