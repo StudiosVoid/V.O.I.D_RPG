@@ -5030,33 +5030,6 @@ const bar6=bar;bar=()=>{bar6();if(S.gm)$v('nav').insertAdjacentHTML('afterbegin'
 R.addEventListener('click',e=>{if(e.target.dataset.a==='cen'&&S?.gm)cenarios()});
 const cssL=document.createElement('style');cssL.textContent='#vtt .vti.porta.inv{background:none;border:2px dashed #e6bd6a88}#vtt .vti.porta.inv.ab{border-color:#7fd08a88}#vtt .vti.porta.inv>b,#vtt .vti.porta.inv>img,#vtt .vti.porta.inv>span{display:none}';document.head.append(cssL);
 const draw6=draw;draw=()=>{draw6();if(S.cena.mapa)W.querySelectorAll('.vti.porta').forEach(el=>el.classList.add('inv'))};
-/* ===== Gerador de Mapas IA (só mestre) ===== */
-let iaT=null;
-const ia=async body=>{let t;const{data,error}=await Promise.race([MZ.s.functions.invoke('mapa-ia',{body:{mesa,...body}}),new Promise((_,no)=>t=setTimeout(()=>no(Error('O servidor não respondeu em 90 segundos.')),90000))]).finally(()=>clearTimeout(t));if(error||data?.erro){let m=data?.erro;if(!m)try{const r=error.context,t=await r.text();let j={};try{j=JSON.parse(t)}catch(_){}m=j.erro||`HTTP ${r.status} (${body.acao}): ${j.error||j.message||j.msg||j.code||t.slice(0,300)}`}catch(_){}throw Error(m||`Falha ao chamar mapa-ia (${body.acao}): ${error?.context?.message||error?.message}`)}return data};
-/* paredes pelo contorno das salas e planta-guia enviada à IA */
-function planta(p){const par={},porta=new Set((p.portas||[]).map(d=>d.x+','+d.y));
- for(const s of p.salas)for(let i=s.x;i<s.x+s.w;i++)for(let j=s.y;j<s.y+s.h;j++)if((i===s.x||j===s.y||i===s.x+s.w-1||j===s.y+s.h-1)&&i>=0&&j>=0&&i<32&&j<18&&!porta.has(i+','+j))par[i+','+j]='Tijolo antigo';
- p.paredes=par;const c=document.createElement('canvas'),x=c.getContext('2d');c.width=2560;c.height=1440;x.fillStyle='#777';x.fillRect(0,0,2560,1440);
- x.fillStyle='#ccc';for(const s of p.salas)x.fillRect(s.x*80,s.y*80,s.w*80,s.h*80);
- for(const[cor,lista]of[['#000',Object.keys(par)],['#fc0',[...porta]]]){x.fillStyle=cor;for(const k of lista){const[i,j]=k.split(',');x.fillRect(i*80,j*80,80,80)}}
- return c.toDataURL('image/png').split(',')[1]}
-async function painelIA(texto=''){clearTimeout(iaT);PN.hidden=false;E=null;
- PN.innerHTML=`<div><h2>Gerador de Mapas IA</h2><textarea id="iat" rows="4" maxlength="2000" placeholder="Descreva o mapa: uma escola abandonada com biblioteca e porão secreto">${esc(texto)}</textarea><button data-i="gerar">Gerar mapa</button><progress id="iap" hidden style="width:100%"></progress><p id="ias"></p><div id="iah"></div><button data-p="sair">Voltar ao mapa</button></div>`;historico()}
-async function historico(){clearTimeout(iaT);if(PN.hidden||!PN.querySelector('#iah'))return;try{const{itens}=await ia({acao:'listar'});if(!PN.querySelector('#iah'))return;const g=itens.some(m=>m.status==='gerando');
- PN.querySelector('#iap').hidden=!g;PN.querySelector('#ias').textContent=g?'Gerando a imagem. Pode levar alguns minutos.':'';
- PN.querySelector('#iah').innerHTML=itens.map(m=>`<hr><p>${esc(m.texto)}<br><small>${new Date(m.criado).toLocaleString('pt-BR')}</small></p>${m.url?`<a href="${esc(m.url)}" target="_blank"><img src="${esc(m.url)}" alt="Prévia do mapa" style="width:100%"></a><button data-i="aplicar" data-id="${m.id}">Aplicar à mesa</button> <button data-i="novo" data-t="${esc(m.texto)}">Gerar novamente</button>`:m.status==='erro'?`<p>Não foi gerado. ${esc(m.erro||'Tempo esgotado.')}</p><button data-i="novo" data-t="${esc(m.texto)}">Tentar de novo</button>`:'<p>Gerando…</p>'}`).join('');
- if(g)iaT=setTimeout(historico,5000)}catch(e){toast(e.message);const st=PN.querySelector('#ias');if(!PN.hidden&&st){st.textContent='Falha ao buscar o mapa: '+e.message+' Tentando de novo…';iaT=setTimeout(historico,8000)}}}
-async function gerarIA(texto){clearTimeout(iaT);const st=PN.querySelector('#ias'),bt=PN.querySelector('[data-i=gerar]');PN.querySelector('#iat').value=texto;bt.disabled=true;PN.querySelector('#iap').hidden=false;
- let passo='',ini=0;const mostra=()=>st.textContent=passo+' '+Math.round((Date.now()-ini)/1000)+'s',relogio=setInterval(mostra,1000);
- /* cada passo mostra o tempo e desiste após 90 s, para o erro aparecer em vez de esperar sem fim */
- const etapa=async(nome,body)=>{passo=nome;ini=Date.now();mostra();let t;try{return await Promise.race([ia(body),new Promise((_,no)=>t=setTimeout(()=>no(Error('Sem resposta em 90 segundos.')),90000))])}finally{clearTimeout(t)}};
- try{const{plano}=await etapa('Passo 1 de 2: planejando a planta…',{acao:'planejar',texto});if(!Array.isArray(plano?.salas))throw Error('A IA não devolveu a planta. Descreva os ambientes e tente de novo.');const guia=planta(plano);await etapa('Passo 2 de 2: enviando a planta para desenhar…',{acao:'gerar',texto,plano,guia});clearInterval(relogio);st.textContent='Planta enviada. Buscando o mapa…';await historico()}
- catch(e){st.textContent='Erro no '+passo.split(':')[0].toLowerCase()+': '+e.message;PN.querySelector('#iap').hidden=true}finally{clearInterval(relogio);bt.disabled=false}}
-PN.addEventListener('click',async e=>{const b=e.target.closest('[data-i]');if(!b||!S?.gm)return;const{i,id,t}=b.dataset;
- if(i==='gerar'){const v=PN.querySelector('#iat').value.trim();if(v)gerarIA(v)}else if(i==='novo')gerarIA(t);
- else if(confirm('Aplicar este mapa para todos? O atual fica salvo em Cenários.')){b.disabled=true;try{await lerMundo();await rpc('vtt_mundo_backup',{p:mesa}).catch(()=>{});await ia({acao:'aplicar',id});await gm('cena',{tetos:{}});MU={lig:[],areas:[],npcs:[],abertos:{}};await salvarMundo();PN.hidden=true;fit=true;S.j='';ping();await load()}catch(x){toast(x.message);b.disabled=false}}});
-const bar7=bar;bar=()=>{bar7();if(S.gm)$v('nav').insertAdjacentHTML('afterbegin','<button data-a="ia">Gerador de Mapas IA</button>')};
-R.addEventListener('click',e=>{if(e.target.dataset.a==='ia'&&S?.gm)painelIA()});
 /* ===== Ajustes no celular: enquadramento, barra compacta, botão Voz e paredes ===== */
 const cssM=document.createElement('style');cssM.textContent=`body:has(#vtt:not([hidden])) #vfxb{display:none!important}
 @media(max-width:700px){#vtt nav{display:grid;grid-template-columns:none;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:31%;overflow-x:auto;flex-shrink:0}#vtt nav button{min-height:44px}}`;document.head.append(cssM);
@@ -5303,10 +5276,49 @@ async function andarNpcs(){const par=S.cena.paredes||{},ocup=new Set(S.itens.fil
   const n=passoNpc(p,Math.floor(t.d.x),Math.floor(t.d.y),(i,j)=>!par[i+','+j]&&!ocup.has(i+','+j)&&!destino(MU.lig,i,j));
   if(n){ocup.add(n.join(','));await jogar(t.id,'mover',...n)}}}
 function painelMundo(){PN.hidden=false;E=null;
- PN.innerHTML=`<div><h2>Mundo</h2><button data-w="gerar">Gerar novo mundo</button><button data-w="andar">NPCs: dar um passo</button><h3>Telhados</h3>${Object.keys(S.cena.tetos||{}).map((id,n)=>`<button data-w="teto" data-id="${id}">Construção ${n+1}: ${MU.abertos[id]?'aberta':'coberta'}</button>`).join('')}<h3>NPCs</h3>${MU.npcs.map((p,n)=>`<details><summary>${esc(p.nome)} — ${esc(p.funcao)}</summary>${['funcao','aparencia','personalidade','descricao','dialogo'].map(k=>`<label>${k}<textarea data-n="${n}" data-k="${k}">${esc(p[k])}</textarea></label>`).join('')}</details>`).join('')}<button data-p="sair">Voltar ao mapa</button></div>`}
+ PN.innerHTML=`<div><h2>Mundo</h2><button data-w="gerar">Gerar novo mundo</button><button data-w="andar">NPCs: dar um passo</button><h3>Planos prontos</h3>${Object.entries(PLANOS).map(([k,v])=>`<button data-pl="${k}">${v.nome}</button>`).join('')}<h3>Colocar construção</h3>${Object.keys(CONSTR).map(k=>`<button data-co="${k}">+ ${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}<h3>Telhados</h3>${Object.keys(S.cena.tetos||{}).map((id,n)=>`<button data-w="teto" data-id="${id}">Construção ${n+1}: ${MU.abertos[id]?'aberta':'coberta'}</button>`).join('')}<h3>NPCs</h3>${MU.npcs.map((p,n)=>`<details><summary>${esc(p.nome)} — ${esc(p.funcao)}</summary>${['funcao','aparencia','personalidade','descricao','dialogo'].map(k=>`<label>${k}<textarea data-n="${n}" data-k="${k}">${esc(p[k])}</textarea></label>`).join('')}</details>`).join('')}<button data-p="sair">Voltar ao mapa</button></div>`}
 PN.addEventListener('click',async e=>{const b=e.target.closest('[data-w]');if(!b||!S?.gm)return;const{w,id}=b.dataset;b.disabled=true;
  if(w==='gerar'){PN.hidden=true;await criarMundo()}else if(w==='andar')await andarNpcs();else{MU.abertos[id]=!MU.abertos[id];await salvarMundo();draw();painelMundo()}b.disabled=false});
 PN.addEventListener('change',e=>{const{n,k}=e.target.dataset;if(k&&S?.gm){MU.npcs[n][k]=e.target.value;salvarMundo()}});
+/* ===== Planos prontos e construções ===== */
+const vazio=()=>({paredes:{},pisos:{},tetos:{},portas:[],objs:[],mundo:{lig:[],areas:[],npcs:[],abertos:{}}});
+function predio(g,x,y,w,h,area,nome,funcao,fala,m='Tijolo antigo'){const k=(i,j)=>i+','+j,px=x+(w>>1),py=y+h-1;
+ for(let i=x;i<x+w;i++)for(let j=y;j<y+h;j++){g.pisos[k(i,j)]='Madeira tratada';delete g.paredes[k(i,j)];if(i===x||j===y||i===x+w-1||j===py)g.paredes[k(i,j)]=m}
+ delete g.paredes[k(px,py)];g.portas.push({x:px,y:py,nome:area,aberto:false});
+ g.tetos['p'+x+'_'+y+'_'+Date.now().toString(36)]=[x,y,w,h];g.mundo.areas.push({nome:area,r:[x,y,w,h],nivel:0});
+ g.mundo.npcs.push({nome,funcao,aparencia:'',personalidade:'reservado',descricao:funcao+'.',dialogo:fala,casa:[x+1,y+1,w-2,h-2],x:px,y:y+(h>>1)})}
+const CONSTR={
+ casa:(g,x,y,n='')=>predio(g,x,y,7,6,'Casa','Marta'+n,'Moradora','Entre, mas feche a porta.'),
+ taverna:(g,x,y,n='')=>predio(g,x,y,10,8,'Taverna','Borin'+n,'Taverneiro','Uma bebida e um boato?'),
+ ferreiro:(g,x,y,n='')=>predio(g,x,y,8,7,'Ferreiro','Dagna'+n,'Ferreira','Lâmina cega se paga à parte.'),
+ templo:(g,x,y,n='')=>predio(g,x,y,9,9,'Templo','Irmã Lia'+n,'Sacerdotisa','Que a luz guarde seus passos.','Mármore'),
+ castelo:(g,x,y,n='')=>{predio(g,x+6,y,10,10,'Castelo','Lorde Aldren'+n,'Senhor do castelo','O que traz vocês ao meu salão?','Pedra');
+  predio(g,x,y+2,6,8,'Quartel','Capitão Rolf'+n,'Guarda','Armas à vista, por favor.','Pedra');
+  predio(g,x+16,y+2,6,8,'Armazém','Nilo'+n,'Intendente','Nada sai sem registro.','Pedra')}};
+const PLANOS={
+ vilarejo:{nome:'Vilarejo',cols:48,rows:34,itens:[['casa',4,4],['taverna',16,3],['casa',32,4],['ferreiro',5,21],['templo',33,20]]},
+ castelo:{nome:'Castelo',cols:44,rows:32,itens:[['castelo',11,4],['casa',6,21],['casa',31,21]]},
+ estrada:{nome:'Estalagem na estrada',cols:36,rows:26,itens:[['taverna',8,5],['casa',23,6]]}};
+function montar(id){const P=PLANOS[id],g=vazio(),ry=P.rows>>1;
+ for(let i=0;i<P.cols;i++)for(let j=0;j<P.rows;j++){if(j===ry+1||j===ry+2)g.pisos[i+','+j]='Pedra';else if(!i||!j||i===P.cols-1||j===P.rows-1||(i*7+j*13)%31===0)g.paredes[i+','+j]='Orgânico'}
+ for(const[t,x,y]of P.itens){for(let i=x-1;i<=x+(t==='castelo'?22:10);i++)for(let j=y-1;j<=y+10;j++)if(i>0&&j>0&&i<P.cols-1&&j<P.rows-1)delete g.paredes[i+','+j];}
+ P.itens.forEach(([t,x,y],n)=>CONSTR[t](g,x,y,n?' '+(n+1):''));return g}
+const backupPlano=async()=>{await lerMundo();await rpc('vtt_mapa_salvar',{p:mesa,p_nome:'Backup '+new Date().toLocaleString('pt-BR')});await rpc('vtt_mundo_backup',{p:mesa})};
+async function povoar(g){const novos=[...g.portas.map(p=>({t:'porta',...p})),...g.objs,...g.mundo.npcs.map(p=>({t:'token',nome:p.nome,x:p.x,y:p.y,oculto:false,tam:1,borda:'#6fb3c9',forma:'circulo'}))].filter(n=>!S.itens.some(i=>i.d.t===n.t&&i.d.x===n.x&&i.d.y===n.y));
+ let f=0;for(const d of novos){if(!await gm('novo',d))return;if(++f%20===0)toast(`Montando… ${f}/${novos.length}`)}toast('Pronto.')}
+async function aplicarPlano(id){const P=PLANOS[id];if(!confirm(`Trocar o mapa atual por "${P.nome}"? Um backup será salvo em Cenários. Tokens atuais são mantidos.`))return;
+ try{await backupPlano()}catch(e){return toast('Nada foi alterado: '+e.message)}
+ const g=mobiliar(montar(id));if(!await gm('cena',{cols:P.cols,rows:P.rows,mapa:'',chao:'Grama',pisos:g.pisos,paredes:g.paredes,tetos:g.tetos}))return;
+ MU=g.mundo;await salvarMundo();await povoar(g)}
+async function colocar(tipo){const t=tokens().find(i=>i.id===sel);if(!t)return toast('Selecione um token: a construção aparece à direita dele.');
+ const x=Math.floor(t.d.x)+2,y=Math.floor(t.d.y),g=vazio();CONSTR[tipo](g,x,y,' '+(MU.npcs.length+1));
+ if(g.mundo.areas.some(({r:[a,b,w,h]})=>a+w>S.cena.cols||b+h>S.cena.rows))return toast('Não cabe aí. Escolha um ponto mais distante da borda.');
+ if(!confirm('Colocar aqui? Paredes e pisos dessa área serão substituídos (backup salvo em Cenários).'))return;
+ try{await backupPlano()}catch(e){return toast('Nada foi alterado: '+e.message)}
+ mobiliar(g);const paredes={...S.cena.paredes};for(const k in g.pisos)delete paredes[k];
+ if(!await gm('cena',{pisos:{...S.cena.pisos,...g.pisos},paredes:{...paredes,...g.paredes},tetos:{...S.cena.tetos,...g.tetos}}))return;
+ MU.areas.push(...g.mundo.areas);MU.npcs.push(...g.mundo.npcs);await salvarMundo();await povoar(g)}
+PN.addEventListener('click',async e=>{const b=e.target.closest('[data-pl],[data-co]');if(!b||!S?.gm)return;PN.hidden=true;const{pl,co}=b.dataset;if(pl)await aplicarPlano(pl);else await colocar(co)});
 const barW=bar;bar=()=>{barW();if(S.gm)$v('nav').insertAdjacentHTML('afterbegin','<button data-a="mundo">🏘 Mundo</button>')};
 R.addEventListener('click',e=>{if(e.target.dataset.a==='mundo'&&S?.gm)painelMundo()});
 /* ===== Mesa cinematográfica: câmeras ===== */
