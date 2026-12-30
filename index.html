@@ -387,8 +387,8 @@ const IGL={'Arma':'🗡','Proteção':'🛡','Item paranormal':'🔮','Consumív
 let S={c:{nome:'',idade:'',classe:'',origem:'',esp:'',ret:'',hist:'',at:{FOR:1,AGI:1,INT:1,PRE:1,VIG:1},tr:{},pv:[10,10],pe:[5,5],san:[12,12],hab:''},items:[],known:[],rolls:[],conds:[],turn:{list:[],i:0,r:1},log:[],snd:false,vol:30};
 try{const r=localStorage.getItem('veu1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 let tab='ficha',filt='Todos',openR=null;
-const gravar=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o()))}catch(e){toast('⚠ Não foi possível salvar: armazenamento cheio. Exporte um backup.')}},pend={};
-const adiar=(k,o)=>{clearTimeout(pend[k]?.t);pend[k]={o,t:setTimeout(()=>{delete pend[k];gravar(k,o)},250)}},flush=()=>{for(const k in pend){clearTimeout(pend[k].t);gravar(k,pend[k].o);delete pend[k]}};
+const gravar=(k,o)=>{try{localStorage.setItem(k,JSON.stringify(o()))}catch(e){toast('⚠ Não foi possível salvar: armazenamento cheio. Exporte um backup.')}},gravPend={};
+const adiar=(k,o)=>{clearTimeout(gravPend[k]?.t);gravPend[k]={o,t:setTimeout(()=>{delete gravPend[k];gravar(k,o)},250)}},flush=()=>{for(const k in gravPend){clearTimeout(gravPend[k].t);gravar(k,gravPend[k].o);delete gravPend[k]}};
 addEventListener('pagehide',flush);addEventListener('beforeunload',flush);addEventListener('visibilitychange',flush);
 const save=()=>adiar('veu1',()=>S);
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
@@ -5531,6 +5531,7 @@ function home(){const l=camps(),st=ls('tv_status',{}),pr=Object.values(VZ.pr||{}
  return`<div class="tvtop"><section class="tvp tvhero"><h1>VOID</h1><h2>Jogue. Crie. Explore.</h2><p>Sua plataforma para RPG de mesa.</p><button class="tvb" data-go="cam">Criar nova campanha</button></section>
 <section class="tvp"><h3>Voice Chat</h3><p>${VZ.sala?'Conectado':'Fora da chamada'}, ${pr.length} na voz</p><p>${pr.map(p=>`<span class="tvav" title="${E(p.n)}">${E((p.n||'?')[0])}</span>`).join('')}</p><button class="tvb" data-go="voz">${VZ.sala?'Abrir chamada':'Entrar na chamada'}</button></section></div>
 <section class="tvp"><div class="tvrow"><h3>Campanhas recentes</h3><button class="tvb" data-go="cam">Ver todas</button></div><p>${on} em andamento, ${l.length-on} pausada(s)</p>${grid(l.slice(0,3))}</section>
+<section class="tvp tvchar"><span class="ic" aria-hidden="true">🧙</span><div><h3>Personagens</h3><p>Crie um herói ou abra suas fichas salvas.</p></div><button class="tvb" onclick="cwChoose()">Criar personagem</button><button class="tvb" onclick="navTo('fic')">Minhas fichas</button></section>
 <section class="tvp"><h3>Atalhos rápidos</h3><div class="tvq">${['bib','map','cri','com'].map(k=>`<button data-go="${k}">${ic(k)}${N.find(n=>n[0]===k)[1]}</button>`).join('')}</div></section>
 <div class="tvtop"><section class="tvp tva"><h3>Atividade recente</h3>${rec.map(r=>`<div><span>Você abriu ${E(r.n)}</span><small>${ago(r.t)}</small></div>`).join('')||'<p>Abra uma campanha e ela aparece aqui.</p>'}</section>
 <section class="tvp tvcta"><h3>Explore um mundo<br>sem limites</h3><button class="tvb" data-go="bib">Abrir biblioteca</button></section></div>`}
@@ -6198,7 +6199,7 @@ html body #vtt>nav{display:flex;flex-wrap:nowrap!important;overflow-x:auto;justi
 html body #vtt>nav button{flex:none;min-height:44px;white-space:nowrap;margin:0}
 }</style>
 <script>document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-conv]');if(!b)return;const m=MZ.m;b.closest("#vtt").querySelector('[data-a=fechar]').click();if(m)CONVITE.link(null,{mesa:m.id,nome:m.nome})},true)</script>
-<style>#vcd{position:absolute;z-index:30;right:0;bottom:0;width:min(380px,100%);height:72%;display:flex;flex-direction:column;background:#130d1f;border:1px solid #4c2d7a;border-radius:14px 14px 0 0;color:#eee6fa}#vcd[hidden]{display:none}#vcd>div{display:flex;gap:6px;padding:6px 8px;flex-wrap:wrap;align-items:center}#vcd>#vcl{flex:1;min-height:0;overflow:auto;display:block}#vcl p{margin:6px 0;overflow-wrap:anywhere}#vcl b.t{font-size:22px;color:#e9d8a6}#vcd input[type=number]{width:58px}#vcd input,#vcd select{min-height:38px;background:#0c0813;color:#eee6fa;border:1px solid #4c2d7a;border-radius:8px}#vcd #vct{flex:1;min-width:0}html body #vtt #vcd button{min-height:38px;margin:0}</style>
+<style>#vtt #vcd{position:absolute;z-index:30;right:0;bottom:0;width:min(380px,100%);height:72%;display:flex;flex-direction:column;background:#130d1f;border:1px solid #4c2d7a;border-radius:14px 14px 0 0;color:#eee6fa}#vtt #vcd[hidden]{display:none}#vtt #vcd>div{display:flex;gap:6px;padding:6px 8px;flex-wrap:wrap;align-items:center}#vtt #vcd>#vcl{flex:1;min-height:0;overflow:auto;display:block}#vcl p{margin:6px 0;overflow-wrap:anywhere}#vcl b.t{font-size:22px;color:#e9d8a6}#vtt #vcd input[type=number]{width:58px}#vtt #vcd input,#vtt #vcd select{min-height:38px;background:#0c0813;color:#eee6fa;border:1px solid #4c2d7a;border-radius:8px}#vtt #vcd #vct{flex:1;min-width:0}#vtt #vcd button{min-height:38px!important;margin:0}</style>
 <script>(()=>{let last='',timer;
 const $=s=>document.querySelector('#vcd '+s);
 function list(){const k=JSON.stringify(MZ.msgs.slice(-60));if(k===last)return;last=k;$('#vcl').innerHTML=MZ.msgs.slice(-60).map(g=>`<p><b>${esc(g.autor)}${g.privada?' 🔒':''}</b> ${g.rolagem?`${esc(g.rolagem.f)}: <b class="t">${esc(g.rolagem.t)}</b> <small>${esc(g.rolagem.d)}</small>`:esc(g.texto||'📎 arquivo')}</p>`).join('')||'<p>Nenhuma mensagem ainda.</p>';$('#vcl').scrollTop=1e9}
@@ -6223,5 +6224,16 @@ function draw(){const M=typeof MZ!=='undefined'&&MZ.m?MZ:null;b.hidden=!M;if(!M)
 b.onclick=()=>{p.hidden=!p.hidden;draw()};
 p.onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;if('x'in d)p.hidden=true;else if(d.aba){aba=d.aba;draw()}else if(d.ir){p.hidden=true;go('mesas');MZ.go(d.ir)}};
 setInterval(draw,1500)})();</script>
+<style id="void-correcoes">
+#vdash>.vd-hero,#vdash>.vd-g,#vdash>.vd-b{display:none!important}
+#vdash .tvchar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.tvchar .ic{font-size:40px}.tvchar>div{flex:1 1 180px;min-width:0}.tvchar h3,.tvchar p{margin:0}
+#vlogo i,.vlogo i{mix-blend-mode:screen}
+html body .vcg>main,html body .vcg>section{width:100%!important;max-width:none!important;min-width:0;justify-self:stretch;box-sizing:border-box}
+#vdash~button[onclick="cwChoose()"],#vdash~* button[onclick="cwChoose()"],#vdash~* button[onclick="fl('char')"]{display:none!important}
+#vtop .vl .vlogo{display:flex;align-items:center;gap:6px}
+#vtop .vl .vlogo::before{content:"";width:28px;height:28px;flex:none;background:var(--star) center/contain no-repeat;mix-blend-mode:screen}
+@media(max-width:420px){html body #vtop{padding-left:8px;padding-right:8px;gap:4px}#vtop .vl{gap:4px}#vtop .vl .vlogo{font-size:13px!important;gap:4px}#vtop .vl .vlogo::before{width:20px;height:20px}#vtop .vr{gap:4px}#vtop .vr>button{width:38px;height:38px}}
+@media(min-width:900px) and (max-width:1439px){html body .vcg{grid-template-columns:230px minmax(0,1fr)!important;grid-template-areas:"l m" "l x"!important}}
+</style>
 </body>
 </html>
