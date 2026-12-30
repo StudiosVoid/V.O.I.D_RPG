@@ -5032,7 +5032,7 @@ const cssL=document.createElement('style');cssL.textContent='#vtt .vti.porta.inv
 const draw6=draw;draw=()=>{draw6();if(S.cena.mapa)W.querySelectorAll('.vti.porta').forEach(el=>el.classList.add('inv'))};
 /* ===== Gerador de Mapas IA (só mestre) ===== */
 let iaT=null;
-const ia=async body=>{const{data,error}=await MZ.s.functions.invoke('mapa-ia',{body:{mesa,...body}});if(error||data?.erro){let m=data?.erro;try{m||=(await error.context.json()).erro}catch(e){}throw Error(m||'Falta publicar a função mapa-ia no Supabase.')}return data};
+const ia=async body=>{let t;const{data,error}=await Promise.race([MZ.s.functions.invoke('mapa-ia',{body:{mesa,...body}}),new Promise((_,no)=>t=setTimeout(()=>no(Error('O servidor não respondeu em 90 segundos.')),90000))]).finally(()=>clearTimeout(t));if(error||data?.erro){let m=data?.erro;try{m||=(await error.context.json()).erro}catch(e){}throw Error(m||'Falta publicar a função mapa-ia no Supabase.')}return data};
 /* paredes pelo contorno das salas e planta-guia enviada à IA */
 function planta(p){const par={},porta=new Set((p.portas||[]).map(d=>d.x+','+d.y));
  for(const s of p.salas)for(let i=s.x;i<s.x+s.w;i++)for(let j=s.y;j<s.y+s.h;j++)if((i===s.x||j===s.y||i===s.x+s.w-1||j===s.y+s.h-1)&&i>=0&&j>=0&&i<32&&j<18&&!porta.has(i+','+j))par[i+','+j]='Tijolo antigo';
@@ -5045,12 +5045,12 @@ async function painelIA(texto=''){clearTimeout(iaT);PN.hidden=false;E=null;
 async function historico(){clearTimeout(iaT);if(PN.hidden||!PN.querySelector('#iah'))return;try{const{itens}=await ia({acao:'listar'});if(!PN.querySelector('#iah'))return;const g=itens.some(m=>m.status==='gerando');
  PN.querySelector('#iap').hidden=!g;PN.querySelector('#ias').textContent=g?'Gerando a imagem. Pode levar alguns minutos.':'';
  PN.querySelector('#iah').innerHTML=itens.map(m=>`<hr><p>${esc(m.texto)}<br><small>${new Date(m.criado).toLocaleString('pt-BR')}</small></p>${m.url?`<a href="${esc(m.url)}" target="_blank"><img src="${esc(m.url)}" alt="Prévia do mapa" style="width:100%"></a><button data-i="aplicar" data-id="${m.id}">Aplicar à mesa</button> <button data-i="novo" data-t="${esc(m.texto)}">Gerar novamente</button>`:m.status==='erro'?`<p>Não foi gerado. ${esc(m.erro||'Tempo esgotado.')}</p><button data-i="novo" data-t="${esc(m.texto)}">Tentar de novo</button>`:'<p>Gerando…</p>'}`).join('');
- if(g)iaT=setTimeout(historico,5000)}catch(e){toast(e.message)}}
+ if(g)iaT=setTimeout(historico,5000)}catch(e){toast(e.message);const st=PN.querySelector('#ias');if(!PN.hidden&&st){st.textContent='Falha ao buscar o mapa: '+e.message+' Tentando de novo…';iaT=setTimeout(historico,8000)}}}
 async function gerarIA(texto){clearTimeout(iaT);const st=PN.querySelector('#ias'),bt=PN.querySelector('[data-i=gerar]');PN.querySelector('#iat').value=texto;bt.disabled=true;PN.querySelector('#iap').hidden=false;
  let passo='',ini=0;const mostra=()=>st.textContent=passo+' '+Math.round((Date.now()-ini)/1000)+'s',relogio=setInterval(mostra,1000);
  /* cada passo mostra o tempo e desiste após 90 s, para o erro aparecer em vez de esperar sem fim */
  const etapa=async(nome,body)=>{passo=nome;ini=Date.now();mostra();let t;try{return await Promise.race([ia(body),new Promise((_,no)=>t=setTimeout(()=>no(Error('Sem resposta em 90 segundos.')),90000))])}finally{clearTimeout(t)}};
- try{const{plano}=await etapa('Passo 1 de 2: planejando a planta…',{acao:'planejar',texto});if(!Array.isArray(plano?.salas))throw Error('A IA não devolveu a planta. Descreva os ambientes e tente de novo.');const guia=planta(plano);await etapa('Passo 2 de 2: enviando a planta para desenhar…',{acao:'gerar',texto,plano,guia});clearInterval(relogio);await historico()}
+ try{const{plano}=await etapa('Passo 1 de 2: planejando a planta…',{acao:'planejar',texto});if(!Array.isArray(plano?.salas))throw Error('A IA não devolveu a planta. Descreva os ambientes e tente de novo.');const guia=planta(plano);await etapa('Passo 2 de 2: enviando a planta para desenhar…',{acao:'gerar',texto,plano,guia});clearInterval(relogio);st.textContent='Planta enviada. Buscando o mapa…';await historico()}
  catch(e){st.textContent='Erro no '+passo.split(':')[0].toLowerCase()+': '+e.message;PN.querySelector('#iap').hidden=true}finally{clearInterval(relogio);bt.disabled=false}}
 PN.addEventListener('click',async e=>{const b=e.target.closest('[data-i]');if(!b||!S?.gm)return;const{i,id,t}=b.dataset;
  if(i==='gerar'){const v=PN.querySelector('#iat').value.trim();if(v)gerarIA(v)}else if(i==='novo')gerarIA(t);
